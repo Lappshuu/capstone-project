@@ -1,5 +1,6 @@
 import pandas as pd
 import pulp
+from scipy.optimize import linprog
 
 
 def optimize_bundle_price(
@@ -29,20 +30,22 @@ def optimize_bundle_price(
     if lower_bound > upper_bound:
         return None
 
-    # Model Linear Programming: cari harga kompetitif dalam batas margin aman
-    prob = pulp.LpProblem("Bundle_Price_Optimization", pulp.LpMinimize)
-    bundle_price = pulp.LpVariable("bundle_price")
+    # Model Linear Programming (PuLP v3 API dengan fallback SciPy linprog)
+    try:
+        prob = pulp.LpProblem("Bundle_Price_Optimization", pulp.LpMinimize)
+        bundle_price = prob.add_variable(
+            "bundle_price", low_bound=lower_bound, up_bound=upper_bound
+        )
+        prob += bundle_price
+        prob.solve()
+        raw_price = float(pulp.value(bundle_price))
+    except Exception:
+        res = linprog(c=[1.0], bounds=[(lower_bound, upper_bound)], method="highs")
+        if not res.success:
+            return None
+        raw_price = float(res.x[0])
 
-    prob += bundle_price
-    prob += bundle_price >= lower_bound
-    prob += bundle_price <= upper_bound
-
-    prob.solve(pulp.PULP_CBC_CMD(msg=False))
-
-    if pulp.LpStatus[prob.status] != "Optimal":
-        return None
-
-    raw_price = pulp.value(bundle_price)
+    # Pembulatan ke kelipatan Rp500 terdekat sambil menjaga batas atas & bawah
     final_price = round(raw_price / round_to) * round_to
     final_price = max(lower_bound, min(upper_bound, final_price))
 
