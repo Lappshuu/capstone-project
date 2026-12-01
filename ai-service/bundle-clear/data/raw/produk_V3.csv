@@ -1,0 +1,51 @@
+sku_id,nama_produk,kategori,satuan,harga_beli,harga_jual,lead_time_hari,perputaran
+SKU001,Beras Premium 5kg,sembako,pak,62000,66000,2,cepat
+SKU002,Kopi Saset,minuman,sachet,1200,1500,1,cepat
+SKU003,Cangkir Keramik,rumah tangga,pcs,8000,12000,3,mati
+SKU004,Minyak Goreng 1L,sembako,pouch,16000,18000,2,cepat
+SKU005,Gula Pasir 1kg,sembako,kg,16000,18000,2,cepat
+SKU006,Mi Instan Goreng,mi instan,bungkus,3000,3500,1,cepat
+SKU007,Telur Ayam 1kg,sembako,kg,27000,30000,1,cepat
+SKU008,Air Mineral 600ml,minuman,botol,2500,3500,1,cepat
+SKU009,Susu Kental Manis Sachet,minuman,sachet,1500,2000,1,cepat
+SKU010,Tepung Terigu 1kg,sembako,kg,11000,13000,2,lambat
+SKU011,Teh Celup 25 pcs,minuman,kotak,6000,7500,2,lambat
+SKU012,Sabun Mandi Batang,rumah tangga,pcs,3000,4000,2,lambat
+SKU013,Deterjen Sachet,rumah tangga,sachet,1000,1500,2,lambat
+SKU014,Shampo Sachet,rumah tangga,sachet,500,1000,2,lambat
+SKU015,Kecap Manis 275ml,bumbu,botol,9000,11000,2,lambat
+SKU016,Biskuit Kelapa,camilan,bungkus,5000,6500,2,lambat
+SKU017,Keripik Singkong,camilan,bungkus,7000,9000,3,lambat
+SKU018,Wafer Cokelat,camilan,pcs,2000,2500,2,lambat
+SKU019,Sabun Cuci Piring 400ml,rumah tangga,pouch,9000,11000,2,lambat
+SKU020,Garam Dapur 500g,bumbu,bungkus,3000,4000,2,lambat
+SKU021,Kopi Bubuk 200g,minuman,bungkus,14000,17000,2,lambat
+SKU022,Gelas Kaca Isi 6,rumah tangga,set,18000,25000,3,mati
+SKU023,Piring Plastik,rumah tangga,pcs,5000,8000,3,mati
+SKU024,Lilin,rumah tangga,pak,4000,6000,3,mati
+SKU025,Biskuit Kaleng,camilan,kaleng,25000,33000,3,mati
+SKU026,Mi Instan Kuah,mi instan,bungkus,2800,3300,1,cepat
+SKU027,Minyak Goreng 2L,sembako,pouch,31000,34000,2,cepat
+SKU028,Keripik Balado,camilan,bungkus,8000,11000,3,mati
+SKU029,Mangkuk Keramik,rumah tangga,pcs,9000,14000,3,mati
+SKU030,Termos Kecil,rumah tangga,pcs,30000,42000,3,mati
+SKU031,Kopi 3in1 Saset,minuman,sachet,1400,1800,1,cepat
+SKU032,Teh Manis Botol 350ml,minuman,botol,3500,5000,1,cepat
+SKU033,Gas Elpiji 3kg,rumah tangga,tabung,19000,22000,2,cepat
+SKU034,Roti Tawar,camilan,bungkus,12000,14000,1,cepat
+SKU035,Susu UHT Kotak 200ml,minuman,kotak,4500,6000,1,cepat
+SKU036,Mi Instan Ayam Bawang,mi instan,bungkus,2900,3400,1,cepat
+SKU037,Air Galon Isi Ulang,minuman,galon,17000,20000,1,cepat
+SKU038,Beras Medium 5kg,sembako,pak,55000,59000,2,cepat
+SKU039,Sarden Kaleng 155g,sembako,kaleng,9500,12000,2,lambat
+SKU040,Saus Sambal 135ml,bumbu,botol,7000,9000,2,lambat
+SKU041,Pasta Gigi 75g,rumah tangga,pcs,7500,9500,2,lambat
+SKU042,Sikat Gigi,rumah tangga,pcs,3000,5000,2,lambat
+SKU043,Tisu Gulung,rumah tangga,pcs,5000,7000,2,lambat
+SKU044,Baterai AA Isi 2,rumah tangga,pak,5000,7000,3,lambat
+SKU045,Cokelat Batang,camilan,pcs,6000,8000,2,lambat
+SKU046,Permen Kemasan 100g,camilan,bungkus,7000,9000,2,lambat
+SKU047,Teko Plastik,rumah tangga,pcs,15000,22000,3,mati
+SKU048,Set Sendok Garpu,rumah tangga,set,12000,18000,3,mati
+SKU049,Kue Kering Kaleng,camilan,kaleng,40000,52000,3,mati
+SKU050,Payung Lipat,rumah tangga,pcs,20000,30000,3,mati
