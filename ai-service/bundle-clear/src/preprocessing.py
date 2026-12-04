@@ -1,6 +1,11 @@
 import pandas as pd
 from mlxtend.preprocessing import TransactionEncoder
 
+TURNOVER_WEIGHT_MAP = {
+    "cepat": 0,   # Leader (produk pancingan, bukan target kuras stok)
+    "lambat": 1,  # Follower prioritas menengah (tetap masuk kandidat)
+    "mati": 2,    # Follower prioritas utama (dead-stock)
+}
 
 def load_data(
     transaksi_path: str = "data/raw/transaksi_V3.csv",
@@ -11,7 +16,6 @@ def load_data(
     df_prod = pd.read_csv(produk_path)
     df_stok = pd.read_csv(stok_path)
     return df_trx, df_prod, df_stok
-
 
 def prepare_product_catalog(
     df_prod: pd.DataFrame,
@@ -25,7 +29,12 @@ def prepare_product_catalog(
     catalog = df_prod.merge(latest_stok, on="sku_id", how="left")
     catalog["stok_akhir"] = catalog["stok_akhir"].fillna(0)
     catalog["perputaran"] = catalog["perputaran"].astype(str).str.lower().str.strip()
-
+    catalog["bobot_prioritas"] = (
+        catalog["perputaran"]
+        .map(TURNOVER_WEIGHT_MAP)
+        .fillna(0)
+        .astype(int)
+    )
     # Hanya pertahankan produk yang stoknya masih tersedia untuk di-bundle
     catalog = catalog[catalog["stok_akhir"] >= min_stock].copy()
     return catalog
