@@ -1,0 +1,328 @@
+{
+  "tuned_at": "2026-11-29T06:43:50.696678+00:00",
+  "search_mode": "retrain_no_leakage",
+  "windows": [
+    "2026-10-19",
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16"
+  ],
+  "k": 1.5,
+  "candidate_count": 4,
+  "candidates": [
+    {
+      "config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.7,
+        "risk_buffer": 0.15,
+        "alert_window_days": 7
+      },
+      "overall": {
+        "rows": 90,
+        "coverage_rate": 1.0,
+        "paired_rows": 12,
+        "date_mae_days": 1.6667,
+        "expected_date_mae_days": 1.6667,
+        "within_3_days_rate": 0.9167,
+        "false_alarm_rate": 0.8551,
+        "miss_rate": 0.1905,
+        "alert_false_alarm_rate": 0.8551,
+        "alert_miss_rate": 0.1905,
+        "draft_adequacy_rate": 1.0,
+        "avg_overstock_ratio": 0.0222,
+        "alert_window_days": 7,
+        "passed": false,
+        "thresholds": {
+          "date_mae_days_max": 3.0,
+          "within_3_days_min": 0.8,
+          "false_alarm_rate_max": 0.2,
+          "miss_rate_max": 0.2,
+          "draft_adequacy_rate_min": 0.8,
+          "avg_overstock_ratio_max": 0.3
+        }
+      }
+    },
+    {
+      "config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      },
+      "overall": {
+        "rows": 90,
+        "coverage_rate": 1.0,
+        "paired_rows": 12,
+        "date_mae_days": 1.6667,
+        "expected_date_mae_days": 1.6667,
+        "within_3_days_rate": 0.9167,
+        "false_alarm_rate": 0.0556,
+        "miss_rate": 0.0,
+        "alert_false_alarm_rate": 0.0556,
+        "alert_miss_rate": 0.0,
+        "draft_adequacy_rate": 1.0,
+        "avg_overstock_ratio": 0.0222,
+        "alert_window_days": 1,
+        "passed": true,
+        "thresholds": {
+          "date_mae_days_max": 3.0,
+          "within_3_days_min": 0.8,
+          "false_alarm_rate_max": 0.2,
+          "miss_rate_max": 0.2,
+          "draft_adequacy_rate_min": 0.8,
+          "avg_overstock_ratio_max": 0.3
+        }
+      }
+    },
+    {
+      "config": {
+        "risk_factor": 1.6,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      },
+      "overall": {
+        "rows": 90,
+        "coverage_rate": 1.0,
+        "paired_rows": 12,
+        "date_mae_days": 1.6667,
+        "expected_date_mae_days": 1.6667,
+        "within_3_days_rate": 0.9167,
+        "false_alarm_rate": 0.0667,
+        "miss_rate": 0.0,
+        "alert_false_alarm_rate": 0.0667,
+        "alert_miss_rate": 0.0,
+        "draft_adequacy_rate": 1.0,
+        "avg_overstock_ratio": 0.0222,
+        "alert_window_days": 1,
+        "passed": true,
+        "thresholds": {
+          "date_mae_days_max": 3.0,
+          "within_3_days_min": 0.8,
+          "false_alarm_rate_max": 0.2,
+          "miss_rate_max": 0.2,
+          "draft_adequacy_rate_min": 0.8,
+          "avg_overstock_ratio_max": 0.3
+        }
+      }
+    },
+    {
+      "config": {
+        "risk_factor": 1.8,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      },
+      "overall": {
+        "rows": 90,
+        "coverage_rate": 1.0,
+        "paired_rows": 12,
+        "date_mae_days": 1.6667,
+        "expected_date_mae_days": 1.6667,
+        "within_3_days_rate": 0.9167,
+        "false_alarm_rate": 0.0889,
+        "miss_rate": 0.0,
+        "alert_false_alarm_rate": 0.0889,
+        "alert_miss_rate": 0.0,
+        "draft_adequacy_rate": 1.0,
+        "avg_overstock_ratio": 0.0222,
+        "alert_window_days": 1,
+        "passed": true,
+        "thresholds": {
+          "date_mae_days_max": 3.0,
+          "within_3_days_min": 0.8,
+          "false_alarm_rate_max": 0.2,
+          "miss_rate_max": 0.2,
+          "draft_adequacy_rate_min": 0.8,
+          "avg_overstock_ratio_max": 0.3
+        }
+      }
+    }
+  ],
+  "selected_config": {
+    "risk_factor": 1.4,
+    "risk_q": 0.5,
+    "risk_buffer": 0.0,
+    "alert_window_days": 1
+  },
+  "search_overall": {
+    "rows": 90,
+    "coverage_rate": 1.0,
+    "paired_rows": 12,
+    "date_mae_days": 1.6667,
+    "expected_date_mae_days": 1.6667,
+    "within_3_days_rate": 0.9167,
+    "false_alarm_rate": 0.0556,
+    "miss_rate": 0.0,
+    "alert_false_alarm_rate": 0.0556,
+    "alert_miss_rate": 0.0,
+    "draft_adequacy_rate": 1.0,
+    "avg_overstock_ratio": 0.0222,
+    "alert_window_days": 1,
+    "passed": true,
+    "thresholds": {
+      "date_mae_days_max": 3.0,
+      "within_3_days_min": 0.8,
+      "false_alarm_rate_max": 0.2,
+      "miss_rate_max": 0.2,
+      "draft_adequacy_rate_min": 0.8,
+      "avg_overstock_ratio_max": 0.3
+    }
+  },
+  "search_per_window": {
+    "2026-10-19": {
+      "rows": 18,
+      "coverage_rate": 1.0,
+      "paired_rows": 2,
+      "date_mae_days": 0.5,
+      "expected_date_mae_days": 0.5,
+      "within_3_days_rate": 1.0,
+      "false_alarm_rate": 0.0556,
+      "miss_rate": 0.0,
+      "alert_false_alarm_rate": 0.0556,
+      "alert_miss_rate": 0.0,
+      "draft_adequacy_rate": 1.0,
+      "avg_overstock_ratio": 0.0,
+      "alert_window_days": 1,
+      "passed": true,
+      "thresholds": {
+        "date_mae_days_max": 3.0,
+        "within_3_days_min": 0.8,
+        "false_alarm_rate_max": 0.2,
+        "miss_rate_max": 0.2,
+        "draft_adequacy_rate_min": 0.8,
+        "avg_overstock_ratio_max": 0.3
+      },
+      "selected_config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      }
+    },
+    "2026-10-26": {
+      "rows": 18,
+      "coverage_rate": 1.0,
+      "paired_rows": 3,
+      "date_mae_days": 1.6667,
+      "expected_date_mae_days": 1.6667,
+      "within_3_days_rate": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "alert_false_alarm_rate": 0.0,
+      "alert_miss_rate": 0.0,
+      "draft_adequacy_rate": 1.0,
+      "avg_overstock_ratio": 0.0,
+      "alert_window_days": 1,
+      "passed": true,
+      "thresholds": {
+        "date_mae_days_max": 3.0,
+        "within_3_days_min": 0.8,
+        "false_alarm_rate_max": 0.2,
+        "miss_rate_max": 0.2,
+        "draft_adequacy_rate_min": 0.8,
+        "avg_overstock_ratio_max": 0.3
+      },
+      "selected_config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      }
+    },
+    "2026-11-02": {
+      "rows": 18,
+      "coverage_rate": 1.0,
+      "paired_rows": 1,
+      "date_mae_days": 9.0,
+      "expected_date_mae_days": 9.0,
+      "within_3_days_rate": 0.0,
+      "false_alarm_rate": 0.2222,
+      "miss_rate": 0.0,
+      "alert_false_alarm_rate": 0.2222,
+      "alert_miss_rate": 0.0,
+      "draft_adequacy_rate": 1.0,
+      "avg_overstock_ratio": 0.0556,
+      "alert_window_days": 1,
+      "passed": false,
+      "thresholds": {
+        "date_mae_days_max": 3.0,
+        "within_3_days_min": 0.8,
+        "false_alarm_rate_max": 0.2,
+        "miss_rate_max": 0.2,
+        "draft_adequacy_rate_min": 0.8,
+        "avg_overstock_ratio_max": 0.3
+      },
+      "selected_config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      }
+    },
+    "2026-11-09": {
+      "rows": 18,
+      "coverage_rate": 1.0,
+      "paired_rows": 1,
+      "date_mae_days": 0.0,
+      "expected_date_mae_days": 0.0,
+      "within_3_days_rate": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "alert_false_alarm_rate": 0.0,
+      "alert_miss_rate": 0.0,
+      "draft_adequacy_rate": 1.0,
+      "avg_overstock_ratio": 0.0,
+      "alert_window_days": 1,
+      "passed": true,
+      "thresholds": {
+        "date_mae_days_max": 3.0,
+        "within_3_days_min": 0.8,
+        "false_alarm_rate_max": 0.2,
+        "miss_rate_max": 0.2,
+        "draft_adequacy_rate_min": 0.8,
+        "avg_overstock_ratio_max": 0.3
+      },
+      "selected_config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      }
+    },
+    "2026-11-16": {
+      "rows": 18,
+      "coverage_rate": 1.0,
+      "paired_rows": 5,
+      "date_mae_days": 1.0,
+      "expected_date_mae_days": 1.0,
+      "within_3_days_rate": 1.0,
+      "false_alarm_rate": 0.0,
+      "miss_rate": 0.0,
+      "alert_false_alarm_rate": 0.0,
+      "alert_miss_rate": 0.0,
+      "draft_adequacy_rate": 1.0,
+      "avg_overstock_ratio": 0.0556,
+      "alert_window_days": 1,
+      "passed": true,
+      "thresholds": {
+        "date_mae_days_max": 3.0,
+        "within_3_days_min": 0.8,
+        "false_alarm_rate_max": 0.2,
+        "miss_rate_max": 0.2,
+        "draft_adequacy_rate_min": 0.8,
+        "avg_overstock_ratio_max": 0.3
+      },
+      "selected_config": {
+        "risk_factor": 1.4,
+        "risk_q": 0.5,
+        "risk_buffer": 0.0,
+        "alert_window_days": 1
+      }
+    }
+  },
+  "confirmation_no_leakage": null,
+  "confirmation_per_window": null,
+  "passed": true
+}
