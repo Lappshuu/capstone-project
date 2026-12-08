@@ -1,20 +1,43 @@
 ﻿# Time-Forecast (AI Service Workspace)
 
-Workspace eksperimen untuk fitur **Smart Stock-Up / Time-Forecast**.
+Workspace untuk fitur **Smart Stock-Up / Time-Forecast**: forecasting permintaan harian
+dan rekomendasi restock per SKU, di-*serve* lewat FastAPI.
+
+Dokumentasi lengkap (sumber data/library, preprocessing, perbandingan model, dan
+hasil evaluasi) ada di [`README.md` root](../../README.md) bagian 2–8.
 
 ## Cara menjalankan
 
 Jalankan semua perintah dari folder ini:
 
-`ash
+```bash
 cd ai-service/time-forecast
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-python -m src.train_pipeline --no-backtest
-python -m uvicorn src.api.main:app --reload --port 8000
-`
 
-## Catatan
-- Folder ini dibuat terpisah agar eksperimen time-forecast tidak mengganggu folder/layanan lain.
-- Jangan commit file .env berisi kredensial.
+# latih + evaluasi (tambahkan --no-backtest untuk evaluasi cepat)
+python -m src.train_pipeline --no-backtest
+
+# jalankan REST API
+python -m uvicorn src.api.main:app --reload --port 8000
+```
+
+Dokumentasi API interaktif: <http://localhost:8000/docs> (Swagger) dan
+<http://localhost:8000/redoc>. Jalankan test dengan `pytest`.
+
+## Model & evaluasi
+
+* Model: XGBoost (recursive) + Prophet per SKU, digabung sebagai **ensemble** (rata-rata).
+* Split anti-leakage: train 2026-06-01 s.d. 2026-11-15, test 2026-11-16 s.d. 2026-11-29.
+* Hasil test set (1–14 hari): ensemble MAE **1,1441**, RMSE **1,7512**, bias **−0,2694**;
+  service level 7 hari **76,32%** (`k=1.5`, 38 SKU).
+* Artefak model dan metadata tersimpan di `models/` (di-*gitignore*). Detail tabel
+  perbandingan dan alasan pemilihan ada di README root bagian 4.
+
+## Konfigurasi
+
+Salin `.env.example` menjadi `.env` lalu sesuaikan bila perlu. Parameter penting:
+`SAFETY_K`, `MAX_DAYS`, `RESTOCK_MAX_DAYS`, `BATAS_TEST`, `TEST_END`,
+`INCLUDE_DEAD_SKU`, `REQUIRE_API_KEY`, `API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
+Jangan commit file `.env` berisi kredensial.
