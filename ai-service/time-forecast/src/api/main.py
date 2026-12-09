@@ -12,6 +12,7 @@ import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from src.api.prompts import OUT_OF_CONTEXT_REPLY, build_chat_prompt
 from src.config import (
     API_KEY,
     GEMINI_API_KEY,
@@ -31,6 +32,7 @@ from src.config import (
     RESTOCK_RISK_Q,
     SAFETY_K,
 )
+from src.models.intent import OUT_OF_CONTEXT, predict_intent
 from src.models.predict import load_artifacts, recommend_stock
 from src.models.restock import build_restock_plan
 from src.pipeline.calendar import ensure_future_calendar
@@ -569,21 +571,7 @@ def _build_chat_prompt(
     user_role: str | None = None,
     intent: str | None = None,
 ) -> str:
-    role_ctx = f"Peran pengguna: {user_role}. " if user_role else ""
-    intent_ctx = f"Intensi terdeteksi: {intent}. " if intent else ""
-    return (
-        "Kamu adalah asisten inventory forecasting. Jawab dalam bahasa Indonesia yang sederhana, akurat, dan berdasarkan KONTEKS. "
-        "Jika data tidak cukup, katakan dengan jelas. Jangan mengarang angka, tanggal, SKU, atau status.\n"
-        "Gunakan bagian forecast untuk pertanyaan prediksi permintaan dan bagian restock untuk pertanyaan stok, urgensi, tanggal habis, dan qty restock.\n"
-        "Jika SKU yang ditanyakan tidak ada di KONTEKS, jawab bahwa data SKU tersebut tidak tersedia.\n"
-        f"{role_ctx}{intent_ctx}"
-        "Contoh gaya jawaban:\n"
-        "User: SKU mana yang paling mendesak?\n"
-        "Asisten: Berdasarkan konteks, SKU yang paling mendesak adalah SKU pada prioritas_restock dengan status urgent/sudah_habis dan tanggal_habis_risiko paling awal. Sebutkan status, tanggal, dan draf qty sesuai konteks.\n"
-        "User: Berapa total stok yang disarankan?\n"
-        "Asisten: Total rekomendasi stok diambil langsung dari forecast_total pada konteks, bukan perkiraan baru.\n\n"
-        f"KONTEKS:\n{context}\n\nPERTANYAAN USER:\n{question}"
-    )
+    return build_chat_prompt(context, question, user_role=user_role, intent=intent)
 
 
 class GenaiChatRequest(BaseModel):
@@ -634,28 +622,40 @@ def _generate_gemini_text(prompt_text: str) -> str:
 
 
 def _detect_genai_intent(prompt: str, user_role: str | None = None) -> str:
-    p = (prompt or "").lower()
-    # user_role already added to the prompt context; it does not change routing here.
     _ = user_role
-    # Priority follows the FS contract examples: promo must win over "cepat habis".
-    rules = [
-        ("keluhan", ["komplain", "keluhan", "rusak", "salah kirim", "kecewa", "marah", "refund", "retur"]),
-        ("tanya_produk_promo", ["promo", "diskon", "iklan", "whatsapp", " wa ", "wa ", " wa", "broadcast", "promosi", "kampanye", "poster", "caption"]),
-        ("tanya_laporan_penjualan", ["laporan", "penjualan", "omzet", "untung", "laba", "rugi", "transaksi"]),
-        ("tanya_rekomendasi", ["rekomendasi", "sarankan", "prioritas", "paling mendesak", "mana dulu"]),
-        ("tanya_stok_restock", ["stok", "habis", "restock", "restok", "kulakan", "pesan barang", "supplier", "kapan pesan", "berapa pesan"]),
-    ]
-    padded = f" {p} "
-    for intent, keys in rules:
-        if any(k in padded for k in keys):
-            return intent
-    return "tanya_umum"
+    return predict_intent(prompt).label
+
+
+def _refusal_payload(prediction) -> dict[str, Any]:
+    return {
+        "detected_intent": prediction.label,
+        "intent_confidence": round(float(prediction.confidence), 4),
+        "intent_source": prediction.source,
+        "refused": True,
+        "answer": OUT_OF_CONTEXT_REPLY,
+        "reply": OUT_OF_CONTEXT_REPLY,
+        "model": GEMINI_MODEL,
+        "context": None,
+    }
+
+
+def _chat_context(reco: dict[str, Any], restock: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "start_date": reco["start_date"],
+        "days": reco["days"],
+        "k": reco["k"],
+        "sku_count": len(reco["items"]),
+        "restock_summary": restock.get("summary", {}),
+    }
 
 
 @app.post("/chat", dependencies=[Depends(_require_api_key)])
 def chat(req: ChatRequest):
     if not GEMINI_API_KEY:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY belum dikonfigurasi")
+    prediction = predict_intent(req.message)
+    if prediction.label == OUT_OF_CONTEXT:
+        return _refusal_payload(prediction)
     reco, _ = _recommend_items(RecommendRequest(days=req.days, k=req.k, sku_ids=req.sku_ids))
     restock = _restock_items(
         RestockRequest(
@@ -667,18 +667,16 @@ def chat(req: ChatRequest):
     )
     s = _load_or_ensure_ready()
     context = _build_chat_context(reco, restock, s.get("metadata", {}), s["df"])
-    prompt_text = _build_chat_prompt(context, req.message)
+    prompt_text = _build_chat_prompt(context, req.message, intent=prediction.label)
     text = _generate_gemini_text(prompt_text)
     return {
         "answer": text,
+        "detected_intent": prediction.label,
+        "intent_confidence": round(float(prediction.confidence), 4),
+        "intent_source": prediction.source,
+        "refused": False,
         "model": GEMINI_MODEL,
-        "context": {
-            "start_date": reco["start_date"],
-            "days": reco["days"],
-            "k": reco["k"],
-            "sku_count": len(reco["items"]),
-            "restock_summary": restock.get("summary", {}),
-        },
+        "context": _chat_context(reco, restock),
     }
 
 
@@ -686,6 +684,9 @@ def chat(req: ChatRequest):
 def genai_chat(req: GenaiChatRequest):
     if not GEMINI_API_KEY:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY belum dikonfigurasi")
+    prediction = predict_intent(req.prompt)
+    if prediction.label == OUT_OF_CONTEXT:
+        return _refusal_payload(prediction)
     reco, _ = _recommend_items(RecommendRequest(days=req.days, k=req.k, sku_ids=req.sku_ids))
     restock = _restock_items(
         RestockRequest(
@@ -697,18 +698,14 @@ def genai_chat(req: GenaiChatRequest):
     )
     s = _load_or_ensure_ready()
     context = _build_chat_context(reco, restock, s.get("metadata", {}), s["df"])
-    intent = _detect_genai_intent(req.prompt, req.user_role)
-    prompt_text = _build_chat_prompt(context, req.prompt, req.user_role, intent)
+    prompt_text = _build_chat_prompt(context, req.prompt, req.user_role, prediction.label)
     text = _generate_gemini_text(prompt_text)
     return {
-        "detected_intent": intent,
+        "detected_intent": prediction.label,
+        "intent_confidence": round(float(prediction.confidence), 4),
+        "intent_source": prediction.source,
+        "refused": False,
         "reply": text,
         "model": GEMINI_MODEL,
-        "context": {
-            "start_date": reco["start_date"],
-            "days": reco["days"],
-            "k": reco["k"],
-            "sku_count": len(reco["items"]),
-            "restock_summary": restock.get("summary", {}),
-        },
+        "context": _chat_context(reco, restock),
     }

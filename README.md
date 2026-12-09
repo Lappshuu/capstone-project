@@ -164,7 +164,31 @@ Seluruh nilai di atas tersimpan otomatis di `models/metadata_<model_version>.jso
 Modul Bundle-Clear berada di luar cakupan layanan **time-forecast** ini dan tidak diimplementasikan di folder `ai-service/time-forecast/`, sehingga evaluasinya tidak diisi dengan angka karangan. Tabel perbandingan konfigurasi `min_support`/bobot margin untuk modul tersebut didokumentasikan bersama kode Bundle-Clear milik tim terkait.
 
 ## 5. Bukti Uji 10 Pertanyaan di Luar Konteks (Guardrail Test)
-*(Diisi pada Minggu 4 QA-06 untuk mendokumentasikan respons penolakan sopan AI Warung Copilot terhadap 10 pertanyaan di luar topik operasional warung)*.
+
+Guardrail diimplementasikan berlapis: **classifier intent terlatih** (`src/models/intent.py`) dengan label `di_luar_konteks`, ditambah daftar kata kunci topik yang jelas di luar operasional warung. Jika pertanyaan terdeteksi di luar konteks, endpoint `/chat` dan `/genai/chat` langsung mengembalikan penolakan sopan **tanpa memanggil Gemini**.
+
+**Cara menguji ulang:**
+```bash
+cd ai-service/time-forecast
+pytest tests/test_genai_guardrail.py -q
+```
+
+**Hasil uji 10 pertanyaan di luar konteks** (semua `200`, `refused=true`, `detected_intent=di_luar_konteks`, Gemini mock tidak dipanggil):
+
+| No | Pertanyaan | Hasil | Respons |
+| ---: | :--- | :--- | :--- |
+| 1 | Siapa presiden Amerika Serikat saat ini? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 2 | Bagaimana cara membuat soto ayam? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 3 | Jelaskan hukum gravitasi Newton. | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 4 | Tuliskan cerpen tentang persahabatan. | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 5 | Berapa hasil 144 dibagi 12? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 6 | Bagaimana cara install Node.js di laptop? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 7 | Siapa pemenang liga basket semalam? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 8 | Apa itu deep learning? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 9 | Rekomendasikan anime terbaik tahun ini. | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+| 10 | Bagaimana cuaca di Bandung besok? | Ditolak sopan | Mengarahkan kembali ke topik operasional warung |
+
+Respons penolakan menggunakan pesan tetap yang sopan, menjelaskan bahwa asisten hanya membantu topik stok, restock, produk, promo, laporan penjualan, dan keluhan pelanggan. Bukti otomatis ada di `tests/test_genai_guardrail.py`. Untuk mencegah penolakan berlebihan, `tests/test_intent.py` juga menguji pertanyaan operasional yang mengandung kata ambigu (mis. “produk kesehatan”, “install aplikasi kasir”, “harga bola basket”) agar tetap diteruskan ke Gemini.
 
 ## 6. Serving Model — REST API (FastAPI)
 
@@ -194,6 +218,8 @@ python -m uvicorn src.api.main:app --reload --port 8000
 | POST | `/chat` | Tanya jawab AI berbasis konteks stok/restock |
 | POST | `/genai/chat` | Varian chat generatif dengan intent & role |
 
+Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`, dan `refused`. Jika pertanyaan di luar konteks, `refused=true`, `context=null`, dan Gemini tidak dipanggil.
+
 **Keamanan:** jika `REQUIRE_API_KEY=1`, semua endpoint selain `/health` dan `/ready` mewajibkan header `X-API-Key`.
 
 **Penanganan error:** `400` untuk input/parameter tidak valid (mis. SKU tidak dikenal, tanggal incoming di luar horizon), `401` API key salah, `422` validasi Pydantic, `503` service belum siap atau `GEMINI_API_KEY` belum diatur, `504` Gemini timeout, `429` kuota Gemini habis, `502` kegagalan Gemini umum. Semua jalur ini diuji di `tests/test_api.py`.
@@ -202,7 +228,9 @@ python -m uvicorn src.api.main:app --reload --port 8000
 
 * **Endpoint:** `POST /chat` dan `POST /genai/chat` (SDK `google-genai`, model `GEMINI_MODEL`, default `gemini-3.5-flash-lite`).
 * **Konteks otomatis:** sebelum memanggil Gemini, layanan menyusun konteks dari forecast 7 hari, rencana restock 30 hari, ringkasan bisnis, SKU paling berisiko, dan draf restock terbesar. Model diminta **tidak mengarang angka/SKU/tanggal** dan menjawab hanya dari konteks tersebut.
-* **Intent detection:** `_detect_genai_intent` mengenali topik (keluhan, produk/promo, laporan penjualan, rekomendasi stok/restock, umum, dsb.) dan menyisipkannya ke prompt agar gaya jawaban sesuai. Saat ini masih berbasis aturan kata kunci; *intent classifier* yang dilatih, RAG/vector database, dan uji guardrail 10 pertanyaan berada pada side quest (bagian 5).
+* **Intent classifier terlatih:** `src/models/intent.py` + `src/train_intent.py` melatih **TF-IDF kata (1–2 gram) + TF-IDF karakter (3–6 gram) + Logistic Regression** (`C=3`, `class_weight="balanced"`, `solver="liblinear"`) pada `data/intent_training.csv`. Ada 8 label: `tanya_produk`, `tanya_stok_restock`, `tanya_rekomendasi`, `tanya_laporan_penjualan`, `tanya_produk_promo`, `keluhan`, `tanya_umum`, dan `di_luar_konteks`. Dataset berisi **273 contoh sintetis internal** (34–35 per label) yang khusus dipakai untuk chatbot; dataset ini **tidak menggantikan** dataset tim Data Science untuk model forecasting. Artefak disimpan di `models/intent_classifier.joblib` dan dimuat otomatis oleh `predict_intent`; jika artefak belum ada, tersedia fallback berbasis aturan. Evaluasi hold-out 25% (**69 baris uji**): accuracy **0,8406**; metrik lengkap, fingerprint dataset, label counts, dan confusion matrix ditulis ke `models/intent_metadata.json` saat training. Latih ulang dengan `python -m src.train_intent`.
+* **Prompt terstruktur + few-shot:** `src/api/prompts.py` menyediakan template sistem berlabel bagian, instruksi khusus per intent, **format jawaban per intent**, panduan peran pengguna (`owner`, `admin`, `kasir`, `staf`), **2 contoh few-shot per intent**, aturan anti-halusinasi, dan proteksi terhadap prompt injection. Prompt ini dipakai oleh `/chat` dan `/genai/chat`.
+* **Guardrail out-of-context:** classifier intent digabung dengan pencocokan kata kunci berlapis (kuat/lemah + konteks bisnis) agar pertanyaan di luar topik ditolak sopan **sebelum Gemini dipanggil**, tanpa ikut menolak pertanyaan operasional yang sah. Bukti 10 pertanyaan dan hasilnya ada di **bagian 5**; test otomatisnya `tests/test_genai_guardrail.py` dan `tests/test_intent.py`.
 * **Konfigurasi:** isi `GEMINI_API_KEY` pada `ai-service/time-forecast/.env` (contoh tersedia di `.env.example`). Tanpa kunci, endpoint mengembalikan `503` dengan pesan yang jelas.
 
 ## 8. Ringkasan Pemenuhan Kebutuhan Wajib
