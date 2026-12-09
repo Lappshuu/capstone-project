@@ -1,4 +1,5 @@
 import pandas as pd
+from pathlib import Path
 from mlxtend.preprocessing import TransactionEncoder
 
 TURNOVER_WEIGHT_MAP = {
@@ -7,10 +8,13 @@ TURNOVER_WEIGHT_MAP = {
     "mati": 2,    # Follower prioritas utama (dead-stock)
 }
 
+# Mengarah otomatis ke folder root 'bundle-clear' dari mana pun kode dijalankan
+BASE_DIR = Path(__file__).resolve().parents[1]
+
 def load_data(
-    transaksi_path: str = "data/raw/transaksi_V3.csv",
-    produk_path: str = "data/raw/produk_V3.csv",
-    stok_path: str = "data/raw/stok_harian_V3.csv",
+    transaksi_path: str | Path = BASE_DIR / "data/raw/transaksi_V3.csv",
+    produk_path: str | Path = BASE_DIR / "data/raw/produk_V3.csv",
+    stok_path: str | Path = BASE_DIR / "data/raw/stok_harian_V3.csv",
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     df_trx = pd.read_csv(transaksi_path)
     df_prod = pd.read_csv(produk_path)

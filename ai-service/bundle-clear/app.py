@@ -50,7 +50,7 @@ def generate_bundles(payload: GenerateBundlesRequest):
     )
 
     raw_results = run_bundle_clear_pipeline(
-        min_support=0.003,
+        min_support=0.0003,
         min_lift=1.0,
         min_discount_pct=0.05,
         max_discount_pct=0.30,

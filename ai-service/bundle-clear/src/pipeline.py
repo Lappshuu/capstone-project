@@ -8,11 +8,11 @@ from src.preprocessing import (
 
 
 def run_bundle_clear_pipeline(
-    min_support: float = 0.01,
+    min_support: float = 0.0003,
     min_lift: float = 1.0,
     min_discount_pct: float = 0.05,
-    max_discount_pct: float = 0.25,
-    min_margin_pct: float = 0.05,
+    max_discount_pct: float = 0.30,
+    min_margin_pct: float = 0.10,
     top_k: int = 10,
 ) -> list[dict]:
     df_trx, df_prod, df_stok = load_data()
