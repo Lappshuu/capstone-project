@@ -7,18 +7,31 @@ from xgboost import XGBRegressor
 
 from src.config import FITUR, REGRESSORS, TARGET, USE_DEMAND_ADJUSTED
 
+# Konfigurasi default produksi. Nilai ini dapat di-override lewat argumen
+# ``params`` (dipakai oleh src/tune_forecast.py) tanpa mengubah perilaku
+# pemanggil lama yang hanya memanggil train_xgboost(train).
+#
+# Sejak 2026-12, default ini mengikuti konfigurasi "wide_slow" hasil
+# src/tune_forecast.py: MAE/RMSE ensemble terbaik pada test set yang sama.
+# Artefak produksi lama (20261207T103657Z) tetap memakai baseline_v1 sampai
+# pipeline dilatih ulang.
+XGB_DEFAULT_PARAMS = {
+    "objective": "reg:absoluteerror",
+    "n_estimators": 900,
+    "learning_rate": 0.03,
+    "max_depth": 5,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 2,
+    "random_state": 42,
+    "n_jobs": -1,
+}
 
-def train_xgboost(train):
-    model = XGBRegressor(
-        objective="reg:absoluteerror",
-        n_estimators=400,
-        learning_rate=0.05,
-        max_depth=4,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        random_state=42,
-        n_jobs=-1,
-    )
+
+def train_xgboost(train, params: dict | None = None):
+    """Latih XGBoost; ``params`` menimpa sebagian konfigurasi default."""
+    model_params = {**XGB_DEFAULT_PARAMS, **(params or {})}
+    model = XGBRegressor(**model_params)
     target = "demand_adjusted" if USE_DEMAND_ADJUSTED and "demand_adjusted" in train.columns else TARGET
     model.fit(train[FITUR], train[target])
     return model

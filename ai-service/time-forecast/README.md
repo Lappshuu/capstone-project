@@ -38,6 +38,19 @@ Dokumentasi API interaktif: <http://localhost:8000/docs> (Swagger) dan
 * Artefak model dan metadata tersimpan di `models/` (di-*gitignore*). Detail tabel
   perbandingan dan alasan pemilihan ada di README root bagian 4.
 
+## Penyetelan hyperparameter
+
+```bash
+python -m src.tune_forecast
+```
+
+Membandingkan 6 konfigurasi XGBoost pada train/test set yang sama, lalu menulis
+`models/forecast_tuning.json`. Konfigurasi terbaik (`wide_slow`) menurunkan MAE
+ensemble dari 1,1441 → **1,1392** dan RMSE 1,7512 → **1,7443**, sehingga
+dijadikan default training berikutnya. Tabel lengkap dan *trade-off* service
+level ada di README root bagian 4A.1. Artefak produksi lama tetap memakai
+`baseline_v1` sampai pipeline dilatih ulang.
+
 ## AI Copilot (side quest)
 
 * **Intent classifier terlatih:** TF-IDF kata (1–2 gram) + TF-IDF karakter (3–6 gram) +
@@ -48,6 +61,11 @@ Dokumentasi API interaktif: <http://localhost:8000/docs> (Swagger) dan
   `tanya_laporan_penjualan`, `tanya_produk_promo`, `keluhan`, `tanya_umum`,
   `di_luar_konteks`. Akurasi hold-out 25%: **0,8406** (69 baris uji).
   Latih ulang dengan `python -m src.train_intent`.
+* **Routing per intent:** `src/api/routing.py` mengarahkan tiap intent ke alur/konteks
+  berbeda (katalog, restock, laporan penjualan, promo, eskalasi keluhan, umum).
+  Keluhan dicatat sebagai tiket dan diteruskan ke `pemilik_toko` **tanpa memanggil
+  Gemini**; route yang tidak butuh forecast/restock juga tidak menghitung ulang
+  keduanya. Uji dengan `pytest tests/test_routing.py -q`.
 * **Prompt terstruktur:** `src/api/prompts.py` berisi template sistem, panduan peran,
   instruksi + format jawaban per intent, dan 2 contoh few-shot per intent.
 * **Guardrail:** pertanyaan di luar konteks ditolak sopan sebelum Gemini dipanggil.

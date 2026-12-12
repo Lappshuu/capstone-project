@@ -13,6 +13,24 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from src.api.prompts import OUT_OF_CONTEXT_REPLY, build_chat_prompt
+from src.api.routing import (
+    GENERAL,
+    OWNER_ESCALATION,
+    PRODUCT_CATALOG,
+    PROMO_GENERATOR,
+    REFUSAL,
+    RESTOCK_PRIORITY,
+    ROUTE_LABELS,
+    SALES_REPORT,
+    build_escalation_context,
+    build_product_context,
+    build_promo_context,
+    build_sales_report_context,
+    list_escalations,
+    record_escalation,
+    route_for_intent,
+    route_label,
+)
 from src.config import (
     API_KEY,
     GEMINI_API_KEY,
@@ -632,6 +650,9 @@ def _refusal_payload(prediction) -> dict[str, Any]:
         "intent_confidence": round(float(prediction.confidence), 4),
         "intent_source": prediction.source,
         "refused": True,
+        "route": REFUSAL,
+        "route_label": ROUTE_LABELS[REFUSAL],
+        "escalated_to_owner": False,
         "answer": OUT_OF_CONTEXT_REPLY,
         "reply": OUT_OF_CONTEXT_REPLY,
         "model": GEMINI_MODEL,
@@ -639,73 +660,127 @@ def _refusal_payload(prediction) -> dict[str, Any]:
     }
 
 
-def _chat_context(reco: dict[str, Any], restock: dict[str, Any]) -> dict[str, Any]:
+def _chat_context(reco: dict[str, Any] | None, restock: dict[str, Any] | None) -> dict[str, Any]:
+    """Konteks ringkas yang aman ditampilkan ke klien, apa pun route-nya."""
+    reco = reco or {}
+    restock = restock or {}
     return {
-        "start_date": reco["start_date"],
-        "days": reco["days"],
-        "k": reco["k"],
-        "sku_count": len(reco["items"]),
+        "start_date": reco.get("start_date"),
+        "days": reco.get("days"),
+        "k": reco.get("k"),
+        "sku_count": len(reco.get("items", [])),
         "restock_summary": restock.get("summary", {}),
+    }
+
+
+def _escalation_reply(record: dict[str, Any]) -> str:
+    return (
+        "Mohon maaf atas ketidaknyamanannya. Keluhan Anda sudah kami catat sebagai tiket "
+        f"{record.get('ticket_id')} dan diteruskan ke pemilik Toko Arif Bulak untuk "
+        "ditindaklanjuti. Pemilik akan menindaklanjuti melalui kanal operasional toko."
+    )
+
+
+def _run_chat(
+    question: str,
+    user_role: str | None = None,
+    days: int = 7,
+    k: float = SAFETY_K,
+    sku_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Satu jalur chat dengan routing per intent.
+
+    Urutan: klasifikasi intent -> tolak jika di luar konteks -> route ->
+    bangun konteks khusus route -> panggil Gemini hanya bila route memerlukannya.
+    """
+    prediction = predict_intent(question)
+    if prediction.label == OUT_OF_CONTEXT:
+        return _refusal_payload(prediction)
+
+    route = route_for_intent(prediction.label)
+    base = {
+        "detected_intent": prediction.label,
+        "intent_confidence": round(float(prediction.confidence), 4),
+        "intent_source": prediction.source,
+        "refused": False,
+        "route": route,
+        "route_label": route_label(route),
+        "escalated_to_owner": route == OWNER_ESCALATION,
+        "model": GEMINI_MODEL,
+    }
+
+    # Keluhan tidak memanggil Gemini: langsung dicatat dan dieskalasi ke pemilik.
+    if route == OWNER_ESCALATION:
+        record = record_escalation(question, user_role=user_role)
+        text = _escalation_reply(record)
+        return {
+            **base,
+            "answer": text,
+            "reply": text,
+            "escalation": record,
+            "context": _chat_context(None, None),
+        }
+
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY belum dikonfigurasi")
+
+    s = _load_or_ensure_ready()
+    df = s["df"]
+    reco: dict[str, Any] | None = None
+    restock: dict[str, Any] | None = None
+
+    if route in (RESTOCK_PRIORITY, GENERAL):
+        reco, _ = _recommend_items(RecommendRequest(days=days, k=k, sku_ids=sku_ids))
+        restock = _restock_items(
+            RestockRequest(
+                horizon=RESTOCK_MAX_DAYS,
+                k=k,
+                sku_ids=sku_ids,
+                only_fast_moving=False,
+            )
+        )
+        context = _build_chat_context(reco, restock, s.get("metadata", {}), df)
+    elif route == PRODUCT_CATALOG:
+        context = build_product_context(df)
+    elif route == SALES_REPORT:
+        context = build_sales_report_context(df)
+    elif route == PROMO_GENERATOR:
+        context = build_promo_context(df)
+    else:
+        # Fallback aman: route general memakai konteks operasional lengkap.
+        reco, _ = _recommend_items(RecommendRequest(days=days, k=k, sku_ids=sku_ids))
+        restock = _restock_items(
+            RestockRequest(
+                horizon=RESTOCK_MAX_DAYS,
+                k=k,
+                sku_ids=sku_ids,
+                only_fast_moving=False,
+            )
+        )
+        context = _build_chat_context(reco, restock, s.get("metadata", {}), df)
+
+    prompt_text = _build_chat_prompt(context, question, user_role, prediction.label)
+    text = _generate_gemini_text(prompt_text)
+    return {
+        **base,
+        "answer": text,
+        "reply": text,
+        "context": _chat_context(reco, restock),
     }
 
 
 @app.post("/chat", dependencies=[Depends(_require_api_key)])
 def chat(req: ChatRequest):
-    if not GEMINI_API_KEY:
-        raise HTTPException(status_code=503, detail="GEMINI_API_KEY belum dikonfigurasi")
-    prediction = predict_intent(req.message)
-    if prediction.label == OUT_OF_CONTEXT:
-        return _refusal_payload(prediction)
-    reco, _ = _recommend_items(RecommendRequest(days=req.days, k=req.k, sku_ids=req.sku_ids))
-    restock = _restock_items(
-        RestockRequest(
-            horizon=RESTOCK_MAX_DAYS,
-            k=req.k,
-            sku_ids=req.sku_ids,
-            only_fast_moving=False,
-        )
-    )
-    s = _load_or_ensure_ready()
-    context = _build_chat_context(reco, restock, s.get("metadata", {}), s["df"])
-    prompt_text = _build_chat_prompt(context, req.message, intent=prediction.label)
-    text = _generate_gemini_text(prompt_text)
-    return {
-        "answer": text,
-        "detected_intent": prediction.label,
-        "intent_confidence": round(float(prediction.confidence), 4),
-        "intent_source": prediction.source,
-        "refused": False,
-        "model": GEMINI_MODEL,
-        "context": _chat_context(reco, restock),
-    }
+    return _run_chat(req.message, user_role=None, days=req.days, k=req.k, sku_ids=req.sku_ids)
 
 
 @app.post("/genai/chat", dependencies=[Depends(_require_api_key)])
 def genai_chat(req: GenaiChatRequest):
-    if not GEMINI_API_KEY:
-        raise HTTPException(status_code=503, detail="GEMINI_API_KEY belum dikonfigurasi")
-    prediction = predict_intent(req.prompt)
-    if prediction.label == OUT_OF_CONTEXT:
-        return _refusal_payload(prediction)
-    reco, _ = _recommend_items(RecommendRequest(days=req.days, k=req.k, sku_ids=req.sku_ids))
-    restock = _restock_items(
-        RestockRequest(
-            horizon=RESTOCK_MAX_DAYS,
-            k=req.k,
-            sku_ids=req.sku_ids,
-            only_fast_moving=False,
-        )
-    )
-    s = _load_or_ensure_ready()
-    context = _build_chat_context(reco, restock, s.get("metadata", {}), s["df"])
-    prompt_text = _build_chat_prompt(context, req.prompt, req.user_role, prediction.label)
-    text = _generate_gemini_text(prompt_text)
-    return {
-        "detected_intent": prediction.label,
-        "intent_confidence": round(float(prediction.confidence), 4),
-        "intent_source": prediction.source,
-        "refused": False,
-        "reply": text,
-        "model": GEMINI_MODEL,
-        "context": _chat_context(reco, restock),
-    }
+    return _run_chat(req.prompt, user_role=req.user_role, days=req.days, k=req.k, sku_ids=req.sku_ids)
+
+
+@app.get("/escalations", dependencies=[Depends(_require_api_key)])
+def escalations(limit: int = Query(default=20, ge=1, le=100)):
+    """Daftar tiket keluhan yang sudah dieskalasi ke pemilik toko."""
+    items = list_escalations(limit=limit)
+    return {"count": len(items), "items": items}

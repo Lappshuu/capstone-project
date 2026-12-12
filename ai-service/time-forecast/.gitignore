@@ -15,6 +15,7 @@ models/*.joblib
 models/*.json
 !models/.gitkeep
 !models/restock_tuning.json
+!models/forecast_tuning.json
 data/processed/
 !data/processed/.gitkeep
 logs/

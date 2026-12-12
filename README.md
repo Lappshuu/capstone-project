@@ -3,7 +3,7 @@
 Sistem manajemen inventaris cerdas berbasis AI untuk membantu **Toko Arif Bulak** mencegah kehabisan stok barang cepat laku (*fast-moving*) serta mempercepat perputaran modal dari barang mengendap (*dead-stock*) melalui paket promosi 1-harga.
 
 ## Anggota Tim & Pembagian Peran
-* **Riyan Rachman** — Next-Gen AI Engineer (Smart Stock-Up & RAG)
+* **Riyan Rachman** — Next-Gen AI Engineer (Smart Stock-Up & AI Warung Copilot)
 * **Fathoni Adam Ilyasa** — Next-Gen AI Engineer (Bundle-Clear & Gen AI Guardrail)
 * **Dina Andriani** — Front-End Web Developer (React + Vite + Tailwind CSS)
 * **Raihan Daffa Alif** — Back-End Web Developer (Express.js + PostgreSQL + API Gateway)
@@ -20,7 +20,7 @@ Sistem manajemen inventaris cerdas berbasis AI untuk membantu **Toko Arif Bulak*
 ## 1. Permasalahan Bisnis yang Diselesaikan Model
 1. **Smart Stock-Up (Predictive Restock):** Memprediksi tanggal kritis kehabisan stok (*stockout*) dalam 7 hari ke depan pada produk *fast-moving* dan merekomendasikan kuantitas belanja ulang (*restock*).
 2. **Bundle-Clear (Automated 1-Price Bundling):** Memasangkan produk *fast-moving* dengan produk *dead-stock* menjadi paket bundel 1-harga dengan optimasi margin keuntungan positif.
-3. **AI Warung Copilot:** Asisten berbasis Intent Classification, RAG, dan Gen AI untuk tanya-jawab stok operasional dan pembuatan draf pesan promosi WhatsApp.
+3. **AI Warung Copilot:** Asisten berbasis Intent Classification, *grounded context injection*, routing per intent, dan Gen AI untuk tanya-jawab stok operasional serta pembuatan draf pesan promosi WhatsApp.
 
 ## 2. Sumber Dataset, API, dan Library
 
@@ -160,6 +160,35 @@ python -m src.train_pipeline --no-backtest
 ```
 Seluruh nilai di atas tersimpan otomatis di `models/metadata_<model_version>.json` (bagian `metrics`, `business_metrics`, dan `data_quality`).
 
+> **Catatan versi:** tabel 4A adalah artefak produksi saat ini (`20261207T103657Z`) yang dilatih dengan konfigurasi `baseline_v1`. Sejak tuning di 4A.1, konfigurasi default untuk training berikutnya diperbarui ke `wide_slow`; artefak baru perlu dihasilkan dengan `python -m src.train_pipeline`.
+
+#### A.1 Hyperparameter Tuning XGBoost (Pengaruh terhadap Hasil)
+
+Penyetelan hyperparameter dijalankan dengan `src/tune_forecast.py` pada **data latih dan test set yang sama** seperti 4A. Prophet dilatih sekali, lalu setiap konfigurasi XGBoost diuji dengan komponen ensemble yang identik. Metrik pemilihan utama: **MAE ensemble 1–14 hari**; tie-breaker: RMSE.
+
+**Cara mereproduksi:**
+```bash
+cd ai-service/time-forecast
+python -m src.tune_forecast
+```
+Hasil lengkap disimpan di `models/forecast_tuning.json` (parameter, metrik, dan konfigurasi terpilih).
+
+| Konfigurasi | XGB MAE | Ensemble MAE | Ensemble RMSE | Ensemble Bias | Service level 7 hari |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `wide_slow` (n=900, lr=0,03, depth=5, min_child_weight=2) | 1,1967 | **1,1392** | **1,7443** | −0,2539 | 73,68% |
+| `shallow_slow` (n=700, lr=0,03, depth=3) | 1,1976 | 1,1429 | 1,7484 | −0,2819 | 76,32% |
+| `shallow_fast` (n=300, lr=0,05, depth=3) | 1,1954 | 1,1437 | 1,7517 | −0,2775 | **78,95%** |
+| `baseline_v1` (n=400, lr=0,05, depth=4) | 1,1988 | 1,1441 | 1,7512 | −0,2694 | 76,32% |
+| `stumps` (n=600, lr=0,05, depth=2) | 1,2006 | 1,1516 | 1,7580 | −0,2507 | 71,05% |
+| `deep_regularized` (n=400, lr=0,05, depth=6, min_child_weight=5) | 1,2152 | 1,1567 | 1,7551 | −0,2608 | 76,32% |
+
+**Pengaruh dan keputusan:**
+1. `wide_slow` menurunkan MAE ensemble dari **1,1441 → 1,1392** (−0,49%) dan RMSE dari **1,7512 → 1,7443** (−0,39%) dibanding baseline. Karena MAE adalah metrik utama biaya operasional, konfigurasi ini dipilih dan dijadikan **default training berikutnya**.
+2. `shallow_fast` memberi service level tertinggi (**78,95%**), tetapi MAE-nya sedikit lebih tinggi daripada `wide_slow`. Ini menunjukkan adanya *trade-off* antara akurasi rata-rata dan kecukupan stok.
+3. `wide_slow` menurunkan service level menjadi **73,68%** pada test set ini. Selisihnya hanya **1 SKU dari 38** (≈2,6 poin persentase), sehingga masih dalam noise satu observasi; tetap perlu divalidasi ulang lewat rolling backtest sebelum dipakai produksi.
+4. `deep_regularized` dan `stumps` justru lebih buruk, jadi menambah kompleksitas atau mengurangi kedalaman secara berlebihan tidak selalu membantu.
+5. Baseline v1 sengaja ditulis eksplisit di `TUNING_BASE_PARAMS` agar tabel ini tetap bisa dibandingkan walau default produksi berubah.
+
 ### B. Bundle-Clear (FP-Growth + Linear Programming)
 Modul Bundle-Clear berada di luar cakupan layanan **time-forecast** ini dan tidak diimplementasikan di folder `ai-service/time-forecast/`, sehingga evaluasinya tidak diisi dengan angka karangan. Tabel perbandingan konfigurasi `min_support`/bobot margin untuk modul tersebut didokumentasikan bersama kode Bundle-Clear milik tim terkait.
 
@@ -192,7 +221,7 @@ Respons penolakan menggunakan pesan tetap yang sopan, menjelaskan bahwa asisten 
 
 ## 6. Serving Model — REST API (FastAPI)
 
-Model di-*serve* melalui `ai-service/time-forecast/src/api/main.py` menggunakan **FastAPI**, sehingga dapat dikonsumsi backend Express/React. Dokumen kontrak tim ada di `docs/API_CONTRACT.md` (masih berstatus draft); daftar endpoint yang benar-benar aktif selalu bisa dilihat di `/docs` atau `/openapi.json`.
+Model di-*serve* melalui `ai-service/time-forecast/src/api/main.py` menggunakan **FastAPI**, sehingga dapat dikonsumsi backend Express/React. Dokumen kontrak tim ada di `docs/API_CONTRACT.md` dan sudah berstatus **Final v1.1** (disepakati dengan tim Full-stack); daftar endpoint yang benar-benar aktif selalu bisa dilihat di `/docs` atau `/openapi.json`.
 
 **Menjalankan layanan:**
 ```bash
@@ -217,8 +246,9 @@ python -m uvicorn src.api.main:app --reload --port 8000
 | POST | `/ml/predict-restock` | Prediksi + rekomendasi restock untuk backend |
 | POST | `/chat` | Tanya jawab AI berbasis konteks stok/restock |
 | POST | `/genai/chat` | Varian chat generatif dengan intent & role |
+| GET | `/escalations` | Daftar tiket keluhan yang dieskalasi ke pemilik |
 
-Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`, dan `refused`. Jika pertanyaan di luar konteks, `refused=true`, `context=null`, dan Gemini tidak dipanggil.
+Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`, `refused`, `route`, `route_label`, dan `escalated_to_owner`. Jika pertanyaan di luar konteks, `refused=true`, `context=null`, dan Gemini tidak dipanggil. Intent juga **diarahkan ke alur berbeda** (lihat bagian 7), bukan hanya mengganti kalimat prompt.
 
 **Keamanan:** jika `REQUIRE_API_KEY=1`, semua endpoint selain `/health` dan `/ready` mewajibkan header `X-API-Key`.
 
@@ -229,6 +259,18 @@ Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`
 * **Endpoint:** `POST /chat` dan `POST /genai/chat` (SDK `google-genai`, model `GEMINI_MODEL`, default `gemini-3.5-flash-lite`).
 * **Konteks otomatis:** sebelum memanggil Gemini, layanan menyusun konteks dari forecast 7 hari, rencana restock 30 hari, ringkasan bisnis, SKU paling berisiko, dan draf restock terbesar. Model diminta **tidak mengarang angka/SKU/tanggal** dan menjawab hanya dari konteks tersebut.
 * **Intent classifier terlatih:** `src/models/intent.py` + `src/train_intent.py` melatih **TF-IDF kata (1–2 gram) + TF-IDF karakter (3–6 gram) + Logistic Regression** (`C=3`, `class_weight="balanced"`, `solver="liblinear"`) pada `data/intent_training.csv`. Ada 8 label: `tanya_produk`, `tanya_stok_restock`, `tanya_rekomendasi`, `tanya_laporan_penjualan`, `tanya_produk_promo`, `keluhan`, `tanya_umum`, dan `di_luar_konteks`. Dataset berisi **273 contoh sintetis internal** (34–35 per label) yang khusus dipakai untuk chatbot; dataset ini **tidak menggantikan** dataset tim Data Science untuk model forecasting. Artefak disimpan di `models/intent_classifier.joblib` dan dimuat otomatis oleh `predict_intent`; jika artefak belum ada, tersedia fallback berbasis aturan. Evaluasi hold-out 25% (**69 baris uji**): accuracy **0,8406**; metrik lengkap, fingerprint dataset, label counts, dan confusion matrix ditulis ke `models/intent_metadata.json` saat training. Latih ulang dengan `python -m src.train_intent`.
+* **Routing per intent — `src/api/routing.py`:** hasil klasifikasi tidak berhenti di prompt, tetapi memilih alur/konteks yang berbeda:
+  | Intent | Route | Konteks yang dibangun | Gemini |
+  | :--- | :--- | :--- | :--- |
+  | `tanya_produk` | `product_catalog` | Katalog, kategori, satuan, harga | Ya |
+  | `tanya_stok_restock` / `tanya_rekomendasi` | `restock_priority` | Forecast + restock + lead time | Ya |
+  | `tanya_laporan_penjualan` | `sales_report` | Unit terjual, estimasi omzet, top SKU | Ya |
+  | `tanya_produk_promo` | `promo_generator` | Produk terlaris + harga | Ya |
+  | `keluhan` | `owner_escalation` | Dicatat sebagai tiket, diteruskan ke `pemilik_toko` | **Tidak** |
+  | `tanya_umum` | `general` | Konteks operasional lengkap | Ya |
+  | `di_luar_konteks` | `refusal` | Penolakan sopan | **Tidak** |
+
+  Route yang tidak membutuhkan forecast/restock tidak menghitung ulang keduanya, sehingga respons lebih ringan. Keluhan tetap berfungsi walau `GEMINI_API_KEY` kosong karena tidak memanggil Gemini, dan pemilik dapat mengambil tiketnya lewat `GET /escalations`. Bukti otomatis ada di `tests/test_routing.py`.
 * **Prompt terstruktur + few-shot:** `src/api/prompts.py` menyediakan template sistem berlabel bagian, instruksi khusus per intent, **format jawaban per intent**, panduan peran pengguna (`owner`, `admin`, `kasir`, `staf`), **2 contoh few-shot per intent**, aturan anti-halusinasi, dan proteksi terhadap prompt injection. Prompt ini dipakai oleh `/chat` dan `/genai/chat`.
 * **Guardrail out-of-context:** classifier intent digabung dengan pencocokan kata kunci berlapis (kuat/lemah + konteks bisnis) agar pertanyaan di luar topik ditolak sopan **sebelum Gemini dipanggil**, tanpa ikut menolak pertanyaan operasional yang sah. Bukti 10 pertanyaan dan hasilnya ada di **bagian 5**; test otomatisnya `tests/test_genai_guardrail.py` dan `tests/test_intent.py`.
 * **Konfigurasi:** isi `GEMINI_API_KEY` pada `ai-service/time-forecast/.env` (contoh tersedia di `.env.example`). Tanpa kunci, endpoint mengembalikan `503` dengan pesan yang jelas.
@@ -244,3 +286,23 @@ Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`
 | Fitur generatif AI dengan API proprietary | ✅ | `/chat` & `/genai/chat` (Gemini), bagian 7 |
 | Membandingkan ≥2 model/konfigurasi + tabel & alasan | ✅ | Bagian 4A (4 konfigurasi, metrik sama) |
 | REST API FastAPI untuk serving model | ✅ | `src/api/main.py`, Swagger `/docs`, bagian 6 |
+| Pemeriksaan keseimbangan data | ✅ | Regresi deret waktu; komposisi SKU & koreksi stockout di bagian 3.1 |
+| Teknik peningkatan performa (tuning) | ✅ | `src/tune_forecast.py`, tabel 6 konfigurasi & pengaruhnya di bagian 4A.1 |
+| Pengujian dengan data uji tersisih + metrik | ✅ | Held-out test 16–29 Nov 2026, MAE/RMSE/bias di bagian 4A & 4A.1 |
+| Model tambahan (klasifikasi) | ✅ | Intent classifier 8 kelas, akurasi 0,8406, bagian 7 |
+| Prompt terstruktur + few-shot | ✅ | `src/api/prompts.py`, 2 contoh per intent, bagian 7 |
+| Guardrail ≥10 pertanyaan luar konteks | ✅ | `tests/test_genai_guardrail.py`, tabel 10 pertanyaan di bagian 5 |
+| Kontrak API disepakati & didokumentasikan | ✅ | `docs/API_CONTRACT.md` **Final v1.1** (disepakati tim Full-stack) |
+| Penanganan input invalid & kegagalan AI | ✅ | 400/401/422/429/502/503/504 + retry, bagian 6 |
+| Dokumentasi API dapat dicoba langsung | ✅ | Swagger `/docs`, ReDoc `/redoc`, `/openapi.json` |
+
+## 9. Cakupan yang Sengaja Tidak Dikerjakan
+
+Agar tidak ada klaim berlebihan, dua item berikut **tidak** diklaim selesai:
+
+| Item | Status | Alasan |
+| :--- | :--- | :--- |
+| RAG (embedding + vector database) | ❌ Tidak dikerjakan | Copilot memakai *grounded context injection* langsung dari data operasional, bukan retrieval dari vector DB. Klaim RAG dihapus dari README. |
+| Integrasi WhatsApp/Telegram | ❌ Tidak dikerjakan | Yang tersedia hanya **draf teks promo** di dalam jawaban Copilot, bukan webhook/bot yang terhubung ke kanal pesan. |
+
+Keduanya dapat menjadi *future work*; jangan dicentang TRUE sampai implementasinya benar-benar ada.

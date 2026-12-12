@@ -1,11 +1,11 @@
 # Kontrak API — Auto Cuan (Toko Arif Bulak)
 
-**Status:** Draft v1.1 — sudah diselaraskan dengan implementasi FastAPI, **menunggu sign-off tim Full-stack**
+**Status:** Final v1.1 — **disepakati bersama tim Full-stack**; format gateway mengikuti kontrak yang diberikan tim FS
 **Terakhir diperbarui:** 2026-12-12
 **Base URL Express:** `/api/v1`
 **Base URL FastAPI:** `http://localhost:8000` (atau nilai `AI_SERVICE_URL` di backend)
 
-> Catatan status: dokumen ini sebelumnya berstatus Draft v1.0 dan belum sepenuhnya cocok dengan kode. Versi v1.1 memperbaiki daftar endpoint, format request/response, autentikasi, dan kode error agar sesuai implementasi di `ai-service/time-forecast`. Item checklist “Menyepakati kontrak API” baru dapat dicentang **TRUE** setelah tim Backend/Frontend menyetujui versi ini (lihat bagian 6).
+> Catatan status: dokumen ini menggantikan Draft v1.0. Versi v1.1 sudah diselaraskan dengan implementasi `ai-service/time-forecast`, memakai format gateway yang diberikan tim Full-stack (`POST /api/v1/ai/stock-forecast` → `POST /ml/predict-restock`, `POST /api/v1/ai/copilot` → `POST /genai/chat`), dan telah disetujui pada bagian 6. Penambahan field `route`, `route_label`, dan `escalated_to_owner` pada respons chat bersifat **additive** (tidak mengubah field lama).
 
 ---
 
@@ -151,6 +151,9 @@ Envelope Express **tidak** mengubah kontrak internal FastAPI. Backend bertanggun
   "intent_confidence": 0.87,
   "intent_source": "model",
   "refused": false,
+  "route": "restock_priority",
+  "route_label": "Prioritas stok & restock",
+  "escalated_to_owner": false,
   "reply": "SKU paling mendesak adalah ...",
   "model": "gemini-3.5-flash-lite",
   "context": {
@@ -171,6 +174,9 @@ Envelope Express **tidak** mengubah kontrak internal FastAPI. Backend bertanggun
   "intent_confidence": 1.0,
   "intent_source": "guardrail",
   "refused": true,
+  "route": "refusal",
+  "route_label": "Penolakan di luar konteks",
+  "escalated_to_owner": false,
   "reply": "Maaf, saya hanya bisa membantu pertanyaan seputar operasional Toko Arif Bulak, ...",
   "answer": "Maaf, saya hanya bisa membantu pertanyaan seputar operasional Toko Arif Bulak, ...",
   "model": "gemini-3.5-flash-lite",
@@ -179,9 +185,57 @@ Envelope Express **tidak** mengubah kontrak internal FastAPI. Backend bertanggun
 ```
 
 **Catatan:**
-- Jika `GEMINI_API_KEY` kosong: `503`.
+- Jika `GEMINI_API_KEY` kosong: `503` untuk route yang memanggil Gemini. Route `owner_escalation` tetap berjalan tanpa Gemini.
 - Jika Gemini timeout: `504`; kuota habis: `429`; kegagalan lain: `502`.
 - Guardrail menolak pertanyaan di luar konteks **sebelum** Gemini dipanggil.
+
+#### 3.2.1 Routing intent (additive)
+
+Hasil klasifikasi intent dipakai untuk memilih alur dan konteks yang berbeda:
+
+| Intent | `route` | Alur / konteks | Memanggil Gemini? |
+|---|---|---|---|
+| `tanya_produk` | `product_catalog` | Katalog produk, kategori, satuan, harga | Ya |
+| `tanya_stok_restock` | `restock_priority` | Forecast + rencana restock + lead time | Ya |
+| `tanya_rekomendasi` | `restock_priority` | Prioritas SKU berisiko | Ya |
+| `tanya_laporan_penjualan` | `sales_report` | Ringkasan unit terjual, estimasi omzet, top SKU | Ya |
+| `tanya_produk_promo` | `promo_generator` | Produk terlaris + harga untuk draf promo | Ya |
+| `keluhan` | `owner_escalation` | Dicatat sebagai tiket dan diteruskan ke pemilik | **Tidak** |
+| `tanya_umum` | `general` | Konteks operasional lengkap | Ya |
+| `di_luar_konteks` | `refusal` | Penolakan sopan | **Tidak** |
+
+**Response 200 (keluhan / eskalasi):**
+
+```json
+{
+  "detected_intent": "keluhan",
+  "intent_confidence": 0.91,
+  "intent_source": "model",
+  "refused": false,
+  "route": "owner_escalation",
+  "route_label": "Eskalasi keluhan ke pemilik",
+  "escalated_to_owner": true,
+  "reply": "Mohon maaf atas ketidaknyamanannya. Keluhan Anda sudah kami catat sebagai tiket KEL-0001 ...",
+  "model": "gemini-3.5-flash-lite",
+  "escalation": {
+    "ticket_id": "KEL-0001",
+    "created_at": "2026-12-12T10:00:00+00:00",
+    "user_role": "kasir",
+    "message": "Pelanggan komplain barang rusak",
+    "assigned_to": "pemilik_toko",
+    "status": "open"
+  },
+  "context": {
+    "start_date": null,
+    "days": null,
+    "k": null,
+    "sku_count": 0,
+    "restock_summary": {}
+  }
+}
+```
+
+Field baru ini **tidak mengubah** field lama; klien yang belum membacanya tetap aman.
 
 ### 3.3 Rekomendasi Bundel 1-Harga
 
@@ -205,6 +259,7 @@ Semua endpoint di bawah ini berada di base URL FastAPI.
 | POST | `/ml/predict-restock` | API key | Prediksi ringkas untuk backend |
 | POST | `/chat` | API key | Chatbot dengan klasifikasi intent |
 | POST | `/genai/chat` | API key | Chatbot dengan intent + role |
+| GET | `/escalations` | API key | Daftar tiket keluhan yang dieskalasi ke pemilik |
 
 ### 4.1 `GET /health`
 
@@ -388,6 +443,9 @@ Sama seperti `/genai/chat`, tetapi field pertanyaan bernama `message` dan respon
   "intent_confidence": 0.87,
   "intent_source": "model",
   "refused": false,
+  "route": "restock_priority",
+  "route_label": "Prioritas stok & restock",
+  "escalated_to_owner": false,
   "model": "gemini-3.5-flash-lite",
   "context": {}
 }
@@ -395,7 +453,29 @@ Sama seperti `/genai/chat`, tetapi field pertanyaan bernama `message` dan respon
 
 ### 4.9 `POST /genai/chat`
 
-Lihat bagian 3.2. Field pertanyaan bernama `prompt`, jawaban memakai `reply`, dan mendukung `user_role`.
+Lihat bagian 3.2. Field pertanyaan bernama `prompt`, jawaban memakai `reply`, dan mendukung `user_role`. Endpoint ini juga mengembalikan `route`, `route_label`, dan `escalated_to_owner` sesuai tabel routing 3.2.1.
+
+### 4.10 `GET /escalations`
+
+Dipakai pemilik/admin untuk melihat keluhan yang sudah dieskalasi Copilot.
+
+**Query:** `limit` (default 20, batas 1–100).
+
+```json
+{
+  "count": 1,
+  "items": [
+    {
+      "ticket_id": "KEL-0001",
+      "created_at": "2026-12-12T10:00:00+00:00",
+      "user_role": "kasir",
+      "message": "Pelanggan komplain barang rusak",
+      "assigned_to": "pemilik_toko",
+      "status": "open"
+    }
+  ]
+}
+```
 
 ---
 
@@ -408,16 +488,18 @@ Lihat bagian 3.2. Field pertanyaan bernama `prompt`, jawaban memakai `reply`, da
 5. Menambahkan contoh request/response untuk endpoint utama.
 6. Menjelaskan bahwa FastAPI mengembalikan JSON langsung, sedangkan envelope `{status, message, data}` adalah konvensi Express.
 7. Menambahkan aturan validasi `incoming_stock` dan batas nilai parameter.
+8. Menambahkan `route`, `route_label`, dan `escalated_to_owner` pada respons chat sebagai field **additive**.
+9. Menetapkan status **Final v1.1** setelah kontrak disepakati bersama tim Full-stack.
 
 ---
 
 ## 6. Sign-off
 
-Kontrak ini belum final sampai seluruh pihak menyetujui. Setelah sign-off, status dokumen dapat diubah menjadi **Final v1.1** dan item checklist “Menyepakati kontrak API” dapat dicentang **TRUE**.
+Kontrak **v1.1 dinyatakan final dan disepakati** oleh tim Full-stack. Perubahan berikutnya harus melalui versi baru (mis. v1.2) agar integrasi yang sudah berjalan tidak rusak.
 
 | Komponen | Penanggung jawab | Status |
 |---|---|---|
-| Layanan AI / FastAPI | Tim AI | Siap direview |
-| Gateway Express | Tim Backend | Menunggu |
-| Konsumsi Frontend | Tim Frontend | Menunggu |
-| Data & metrik | Tim Data Science | Menunggu (opsional) |
+| Layanan AI / FastAPI | Tim AI | Disetujui |
+| Gateway Express | Tim Backend (FS) | Disetujui — memakai format FS |
+| Konsumsi Frontend | Tim Frontend (FS) | Disetujui |
+| Data & metrik | Tim Data Science | Disetujui (opsional) |
