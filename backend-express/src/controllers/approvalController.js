@@ -12,15 +12,15 @@ const approvalActionSchema = Joi.object({
 const getPendingApprovals = async (req, res) => {
   try {
     const restocks = await db.query(
-      `SELECT r.*, p.name AS product_name, p.stock_qty AS current_stock
+      `SELECT r.*, p.name AS product_name, p.sku_barcode, p.current_stock
        FROM restock_recommendations r
        JOIN products p ON r.product_id = p.id
-       WHERE r.status = 'pending'
+       WHERE r.approval_status = 'pending_approval'
        ORDER BY r.created_at DESC`
     );
 
     const bundles = await db.query(
-      `SELECT * FROM bundles WHERE status = 'pending' ORDER BY created_at DESC`
+      `SELECT * FROM bundles WHERE status = 'pending_approval' ORDER BY created_at DESC`
     );
 
     return res.status(200).json({
@@ -48,11 +48,12 @@ const processApproval = async (req, res) => {
   }
 
   try {
-    const tableName = type === 'restock' ? 'restock_recommendations' : 'bundles';
-    const result = await db.query(
-      `UPDATE ${tableName} SET status = $1, approved_at = NOW() WHERE id = $2 RETURNING *`,
-      [status, id]
-    );
+    const query =
+      type === 'restock'
+        ? 'UPDATE restock_recommendations SET approval_status = $1 WHERE id = $2 RETURNING *'
+        : 'UPDATE bundles SET status = $1 WHERE id = $2 RETURNING *';
+
+    const result = await db.query(query, [status, id]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({

@@ -30,7 +30,9 @@ const scanBarcode = async (req, res) => {
   try {
     // 1. Cek di tabel products (item satuan)
     const productRes = await db.query(
-      'SELECT id, barcode, name, category, selling_price AS price, stock_qty, \'product\' AS item_type FROM products WHERE barcode = $1',
+      `SELECT id, sku_barcode AS barcode, name, category, unit_price AS price, current_stock AS stock_qty, 'product' AS item_type
+       FROM products
+       WHERE sku_barcode = $1`,
       [barcode]
     );
 
@@ -43,7 +45,9 @@ const scanBarcode = async (req, res) => {
 
     // 2. Cek di tabel bundles (paket bundel 1-harga yang statusnya approved)
     const bundleRes = await db.query(
-      'SELECT id, bundle_code AS barcode, bundle_name AS name, bundle_price AS price, status, \'bundle\' AS item_type FROM bundles WHERE bundle_code = $1 AND status = \'approved\'',
+      `SELECT id, bundle_barcode AS barcode, bundle_name AS name, bundle_price AS price, status, 'bundle' AS item_type
+       FROM bundles
+       WHERE bundle_barcode = $1 AND status = 'approved'`,
       [barcode]
     );
 
@@ -70,7 +74,7 @@ const updateProductStock = async (req, res) => {
 
   try {
     const result = await db.query(
-      'UPDATE products SET stock_qty = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
+      'UPDATE products SET current_stock = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
       [stock_qty, id]
     );
 

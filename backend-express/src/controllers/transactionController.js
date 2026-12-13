@@ -33,7 +33,7 @@ const createTransaction = async (req, res) => {
     for (const item of items) {
       if (item.item_type === 'product') {
         const prodRes = await client.query(
-          'SELECT id, name, selling_price, stock_qty FROM products WHERE id = $1 FOR UPDATE',
+          'SELECT id, name, unit_price, current_stock FROM products WHERE id = $1 FOR UPDATE',
           [item.item_id]
         );
 
@@ -42,30 +42,30 @@ const createTransaction = async (req, res) => {
         }
 
         const product = prodRes.rows[0];
-        if (product.stock_qty < item.quantity) {
+        if (product.current_stock < item.quantity) {
           throw new Error(
-            `Stok '${product.name}' tidak mencukupi (tersisa ${product.stock_qty}, diminta ${item.quantity}).`
+            `Stok '${product.name}' tidak mencukupi (tersisa ${product.current_stock}, diminta ${item.quantity}).`
           );
         }
 
         // Potong stok satuan
         await client.query(
-          'UPDATE products SET stock_qty = stock_qty - $1, updated_at = NOW() WHERE id = $2',
+          'UPDATE products SET current_stock = current_stock - $1, updated_at = NOW() WHERE id = $2',
           [item.quantity, product.id]
         );
 
-        const subtotal = Number(product.selling_price) * item.quantity;
+        const subtotal = Number(product.unit_price) * item.quantity;
         totalAmount += subtotal;
         processedItems.push({
           product_id: product.id,
           bundle_id: null,
           quantity: item.quantity,
-          unit_price: product.selling_price,
+          unit_price: product.unit_price,
           subtotal,
         });
       } else if (item.item_type === 'bundle') {
         const bundleRes = await client.query(
-          'SELECT id, bundle_name, bundle_price FROM bundles WHERE id = $1 AND status = \'approved\'',
+          "SELECT id, bundle_name, bundle_price FROM bundles WHERE id = $1 AND status = 'approved'",
           [item.item_id]
         );
 
@@ -77,19 +77,19 @@ const createTransaction = async (req, res) => {
 
         // Ambil seluruh isi produk komponen di dalam bundel
         const bundleItemsRes = await client.query(
-          'SELECT product_id, qty_per_bundle FROM bundle_items WHERE bundle_id = $1',
+          'SELECT product_id, quantity FROM bundle_items WHERE bundle_id = $1',
           [bundle.id]
         );
 
         for (const comp of bundleItemsRes.rows) {
-          const totalNeeded = comp.qty_per_bundle * item.quantity;
+          const totalNeeded = comp.quantity * item.quantity;
           const compProdRes = await client.query(
-            'SELECT id, name, stock_qty FROM products WHERE id = $1 FOR UPDATE',
+            'SELECT id, name, current_stock FROM products WHERE id = $1 FOR UPDATE',
             [comp.product_id]
           );
 
           const compProd = compProdRes.rows[0];
-          if (!compProd || compProd.stock_qty < totalNeeded) {
+          if (!compProd || compProd.current_stock < totalNeeded) {
             throw new Error(
               `Stok komponen '${compProd?.name || comp.product_id}' untuk bundel '${bundle.bundle_name}' tidak mencukupi.`
             );
@@ -97,7 +97,7 @@ const createTransaction = async (req, res) => {
 
           // Potong stok masing-masing komponen bundel
           await client.query(
-            'UPDATE products SET stock_qty = stock_qty - $1, updated_at = NOW() WHERE id = $2',
+            'UPDATE products SET current_stock = current_stock - $1, updated_at = NOW() WHERE id = $2',
             [totalNeeded, compProd.id]
           );
         }
@@ -114,24 +114,23 @@ const createTransaction = async (req, res) => {
       }
     }
 
-    // Simpan header transaksi
-    const trxCode = `TRX-${Date.now()}`;
+    // Simpan header transaksi sesuai kolom schema.sql (invoice_number, total_amount, cashier_name)
+    const invoiceNumber = `INV-${Date.now()}`;
     const trxRes = await client.query(
-      'INSERT INTO transactions (transaction_code, cashier_name, total_amount, payment_method) VALUES ($1, $2, $3, $4) RETURNING *',
-      [trxCode, cashierRole, totalAmount, payment_method]
+      'INSERT INTO transactions (invoice_number, total_amount, cashier_name) VALUES ($1, $2, $3) RETURNING *',
+      [invoiceNumber, totalAmount, cashierRole]
     );
     const newTrx = trxRes.rows[0];
 
-    // Simpan rincian item transaksi
+    // Simpan rincian item transaksi sesuai kolom schema.sql
     for (const pItem of processedItems) {
       await client.query(
-        'INSERT INTO transaction_items (transaction_id, product_id, bundle_id, quantity, unit_price, subtotal) VALUES ($1, $2, $3, $4, $5, $6)',
+        'INSERT INTO transaction_items (transaction_id, product_id, bundle_id, quantity, subtotal) VALUES ($1, $2, $3, $4, $5)',
         [
           newTrx.id,
           pItem.product_id,
           pItem.bundle_id,
           pItem.quantity,
-          pItem.unit_price,
           pItem.subtotal,
         ]
       );
@@ -143,7 +142,10 @@ const createTransaction = async (req, res) => {
       status: 'success',
       message: 'Transaksi berhasil & stok otomatis diperbarui.',
       data: {
-        transaction: newTrx,
+        transaction: {
+          ...newTrx,
+          payment_method,
+        },
         items: processedItems,
       },
     });
