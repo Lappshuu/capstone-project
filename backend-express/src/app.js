@@ -39,6 +39,11 @@ app.use((req, res) => {
   });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server Auto Cuan berjalan di port ${PORT}`);
-});
+// Jalankan server secara lokal (di Vercel ditangani otomatis lewat module.exports)
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server Auto Cuan berjalan di port ${PORT}`);
+  });
+}
+
+module.exports = app;
