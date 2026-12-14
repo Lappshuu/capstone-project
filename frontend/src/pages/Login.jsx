@@ -35,6 +35,25 @@ export default function Login({ onLoginSuccess }) {
     setErrorMsg("");
     const cleanUser = username.trim().toLowerCase();
 
+    const res = await api.login({ username: cleanUser, password });
+    const userData = res.data?.user || res.data || {};
+    const token = res.data?.token || res.token || userData.token || null;
+
+    const mappedRole =
+      userData.role === "kasir"
+        ? "cashier"
+        : userData.role === "gudang"
+          ? "warehouse"
+          : userData.role || "owner";
+
+    const session = {
+      username: cleanUser,
+      role: mappedRole,
+      name: userData.name || cleanUser,
+      token,
+    };
+    onLoginSuccess(session);
+
     if (!cleanUser || !password) {
       setErrorMsg("Nama pengguna dan kata sandi wajib diisi.");
       return;

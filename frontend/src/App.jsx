@@ -51,11 +51,14 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!currentUser?.token) return;
+
     api
       .getProducts()
       .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setProducts(res.data);
+        const list = res.data?.products || res.data;
+        if (Array.isArray(list) && list.length > 0) {
+          setProducts(list);
         }
       })
       .catch((err) =>
@@ -77,12 +80,13 @@ export default function App() {
     api
       .getTransactions()
       .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setTransactions(res.data);
+        const list = res.data?.transactions || res.data;
+        if (Array.isArray(list) && list.length > 0) {
+          setTransactions(list);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [currentUser]);
 
   return (
     <BrowserRouter>

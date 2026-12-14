@@ -3,15 +3,21 @@ const BASE_URL =
   "https://capstone-project-backend-express.vercel.app/api/v1";
 
 async function request(endpoint, options = {}) {
+  const saved = localStorage.getItem("autocuan_user");
+  const token = saved ? JSON.parse(saved)?.token : null;
+
   const res = await fetch(`${BASE_URL}${endpoint}`, {
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
     ...options,
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.message || "Terjadi kesalahan pada server");
   return json;
 }
-
 export const api = {
   // Autentikasi
   login: (credentials) =>
