@@ -1,0 +1,157 @@
+import { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
+import Cashier from "./pages/Cashier";
+import Products from "./pages/Products";
+import OwnerDashboard from "./pages/OwnerDashboard";
+import OwnerTransactions from "./pages/OwnerTransactions";
+import OwnerAnalytics from "./pages/OwnerAnalytics";
+import {
+  INITIAL_PRODUCTS,
+  INITIAL_BUNDLES,
+  INITIAL_RESTOCK_RECOMMENDATIONS,
+  INITIAL_TRANSACTIONS,
+} from "./data/mockData";
+import { api } from "./services/api";
+
+function ProtectedRoute({ user, allowedRoles, children }) {
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    const fallback =
+      user.role === "cashier"
+        ? "/cashier"
+        : user.role === "warehouse"
+          ? "/products?role=warehouse"
+          : "/owner/dashboard";
+    return <Navigate to={fallback} replace />;
+  }
+  return children;
+}
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem("autocuan_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  const [bundles, setBundles] = useState(INITIAL_BUNDLES);
+  const [restocks, setRestocks] = useState(INITIAL_RESTOCK_RECOMMENDATIONS);
+  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
+
+  const handleLoginSuccess = (session) => {
+    setCurrentUser(session);
+    localStorage.setItem("autocuan_user", JSON.stringify(session));
+  };
+
+  useEffect(() => {
+    api
+      .getProducts()
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setProducts(res.data);
+        }
+      })
+      .catch((err) =>
+        console.warn("Menggunakan data produk cadangan:", err.message),
+      );
+
+    api
+      .getPendingApprovals()
+      .then((res) => {
+        if (Array.isArray(res.data?.bundles) && res.data.bundles.length > 0) {
+          setBundles(res.data.bundles);
+        }
+        if (Array.isArray(res.data?.restocks) && res.data.restocks.length > 0) {
+          setRestocks(res.data.restocks);
+        }
+      })
+      .catch(() => {});
+
+    api
+      .getTransactions()
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setTransactions(res.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<Login onLoginSuccess={handleLoginSuccess} />}
+        />
+        <Route
+          path="/cashier"
+          element={
+            <ProtectedRoute user={currentUser} allowedRoles={["cashier"]}>
+              <Cashier
+                products={products}
+                setProducts={setProducts}
+                bundles={bundles}
+                setTransactions={setTransactions}
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/products"
+          element={
+            <ProtectedRoute
+              user={currentUser}
+              allowedRoles={["cashier", "warehouse", "owner"]}
+            >
+              <Products
+                products={products}
+                setProducts={setProducts}
+                currentUser={currentUser}
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/owner/dashboard"
+          element={
+            <ProtectedRoute user={currentUser} allowedRoles={["owner"]}>
+              <OwnerDashboard
+                products={products}
+                transactions={transactions}
+                bundles={bundles}
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/owner/transactions"
+          element={
+            <ProtectedRoute user={currentUser} allowedRoles={["owner"]}>
+              <OwnerTransactions transactions={transactions} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/owner/analytics"
+          element={
+            <ProtectedRoute user={currentUser} allowedRoles={["owner"]}>
+              <OwnerAnalytics
+                bundles={bundles}
+                setBundles={setBundles}
+                restocks={restocks}
+              />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+}
