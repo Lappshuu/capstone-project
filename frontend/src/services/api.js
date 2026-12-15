@@ -42,8 +42,6 @@ export const api = {
     request(`/products/${id}`, {
       method: "DELETE",
     }),
-  scanBarcode: (barcode) =>
-    request(`/products/scan/${encodeURIComponent(barcode)}`),
   updateStock: (id, current_stock) =>
     request(`/products/${id}/stock`, {
       method: "PATCH",
