@@ -334,19 +334,6 @@ export default function ProductModal({
                 </label>
               </div>
 
-              <div
-                style={{
-                  backgroundColor: "var(--autumn-aqua-soft)",
-                  padding: "10px 14px",
-                  borderRadius: "12px",
-                  fontSize: "13px",
-                }}
-              >
-                Konversi Sistem (untuk Kasir & AI):{" "}
-                <strong>+{calculatedTotalPcs} pcs</strong> • Modal satuan:{" "}
-                <strong>{formatRupiah(calculatedCostPerPcs)} / pcs</strong>
-              </div>
-
               <label
                 style={{
                   display: "flex",
