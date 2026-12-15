@@ -9,16 +9,15 @@ const createTransactionSchema = Joi.object({
   items: Joi.array()
     .items(
       Joi.object({
-        item_type: Joi.string().valid('product', 'bundle').default('product'),
-        item_id: Joi.number().integer().positive().optional(),
-        product_id: Joi.number().integer().positive().optional(),
-        id: Joi.number().integer().positive().optional(),
+        item_type: Joi.string().optional(),
+        type: Joi.string().optional(),
+        item_id: Joi.alternatives().try(Joi.number(), Joi.string()).optional(),
+        product_id: Joi.alternatives().try(Joi.number(), Joi.string()).optional(),
+        bundle_id: Joi.alternatives().try(Joi.number(), Joi.string()).optional(),
+        id: Joi.alternatives().try(Joi.number(), Joi.string()).optional(),
         quantity: Joi.number().integer().min(1).optional(),
         qty: Joi.number().integer().min(1).optional(),
-        unit_price: Joi.number().optional(),
-        price: Joi.number().optional(),
-        name: Joi.string().optional(),
-      })
+      }).unknown(true)
     )
     .min(1)
     .required()
@@ -80,22 +79,29 @@ const createTransaction = async (req, res) => {
     const processedItems = [];
 
     for (const rawItem of items) {
-      const itemType = rawItem.item_type || 'product';
-      const targetId = rawItem.item_id ?? rawItem.product_id ?? rawItem.id;
+      const rawType = rawItem.item_type || rawItem.type || (rawItem.bundle_id ? 'bundle' : 'product');
+      const rawId = rawItem.bundle_id ?? rawItem.item_id ?? rawItem.product_id ?? rawItem.id;
       const qty = Number(rawItem.quantity ?? rawItem.qty ?? 1);
 
-      if (!targetId) {
+      // Deteksi otomatis apakah ID mengarah ke bundel (misal 'BND001' atau rawType === 'bundle')
+      const isBundle =
+        rawType === 'bundle' ||
+        (typeof rawId === 'string' && rawId.toUpperCase().startsWith('BND'));
+
+      if (!rawId) {
         throw new Error('ID produk/bundel pada item transaksi tidak ditemukan.');
       }
 
-      if (itemType === 'product') {
+      if (!isBundle) {
         const prodRes = await client.query(
-          'SELECT id, name, unit_price, current_stock FROM products WHERE id = $1 FOR UPDATE',
-          [targetId]
+          typeof rawId === 'string' && isNaN(Number(rawId))
+            ? 'SELECT id, name, unit_price, current_stock FROM products WHERE sku_barcode = $1 FOR UPDATE'
+            : 'SELECT id, name, unit_price, current_stock FROM products WHERE id = $1 FOR UPDATE',
+          [typeof rawId === 'string' && !isNaN(Number(rawId)) ? Number(rawId) : rawId]
         );
 
         if (prodRes.rows.length === 0) {
-          throw new Error(`Produk dengan ID ${targetId} tidak ditemukan.`);
+          throw new Error(`Produk dengan ID ${rawId} tidak ditemukan.`);
         }
 
         const product = prodRes.rows[0];
@@ -121,14 +127,16 @@ const createTransaction = async (req, res) => {
           unit_price: product.unit_price,
           subtotal,
         });
-      } else if (itemType === 'bundle') {
+      } else {
         const bundleRes = await client.query(
-          "SELECT id, bundle_name, bundle_price FROM bundles WHERE id = $1 AND status = 'approved'",
-          [targetId]
+          typeof rawId === 'string' && isNaN(Number(rawId))
+            ? 'SELECT id, bundle_name, bundle_price FROM bundles WHERE bundle_barcode = $1'
+            : 'SELECT id, bundle_name, bundle_price FROM bundles WHERE id = $1',
+          [typeof rawId === 'string' && !isNaN(Number(rawId)) ? Number(rawId) : rawId]
         );
 
         if (bundleRes.rows.length === 0) {
-          throw new Error(`Paket bundel ID ${targetId} tidak ditemukan atau belum disetujui.`);
+          throw new Error(`Paket bundel ${rawId} tidak ditemukan.`);
         }
 
         const bundle = bundleRes.rows[0];
@@ -171,10 +179,13 @@ const createTransaction = async (req, res) => {
       }
     }
 
+    // Gunakan total dari FE jika dikirim (misal setelah diskon bundel), jika tidak gunakan hasil hitung server
+    const finalTotal = Number(req.body.total_amount ?? req.body.total ?? totalAmount);
+
     const invoiceNumber = `INV-${Date.now()}`;
     const trxRes = await client.query(
       'INSERT INTO transactions (invoice_number, total_amount, cashier_name) VALUES ($1, $2, $3) RETURNING *',
-      [invoiceNumber, totalAmount, cashierRole]
+      [invoiceNumber, finalTotal, cashierRole]
     );
     const newTrx = trxRes.rows[0];
 

@@ -58,11 +58,11 @@ router.post(
   createTransaction
 );
 
-// Owner Approvals
+// Owner Approvals (izinkan juga cashier/warehouse membaca agar tidak 403 di halaman kasir)
 router.get(
   '/approvals/pending',
   verifyToken,
-  authorizeRoles('owner'),
+  authorizeRoles('owner', 'cashier', 'kasir', 'warehouse', 'gudang'),
   getPendingApprovals
 );
 router.patch(
