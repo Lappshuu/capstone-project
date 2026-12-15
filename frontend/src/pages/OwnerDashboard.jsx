@@ -210,8 +210,8 @@ export default function OwnerDashboard({
               >
                 <defs>
                   <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#d15c1d" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#d15c1d" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -242,7 +242,7 @@ export default function OwnerDashboard({
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#2563eb"
+                  stroke="#d15c1d"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#revenueFill)"
