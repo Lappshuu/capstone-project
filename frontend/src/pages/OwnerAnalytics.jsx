@@ -113,9 +113,9 @@ export default function OwnerAnalytics({ bundles, setBundles, restocks }) {
 
                   <div style={{ fontSize: "13.5px" }}>
                     <strong>Komponen:</strong>{" "}
-                    {bundle.items
+                    {(bundle.items || [])
                       .map((i) => `${i.name} (${i.quantity}x)`)
-                      .join(" + ")}
+                      .join(" + ") || "-"}
                   </div>
 
                   <div
@@ -128,14 +128,18 @@ export default function OwnerAnalytics({ bundles, setBundles, restocks }) {
                   >
                     <span>
                       Harga Normal:{" "}
-                      <del>{formatRupiah(bundle.normal_price)}</del>
+                      <del>{formatRupiah(bundle.normal_price || 0)}</del>
                     </span>
                     <span style={{ color: "#15803d", fontWeight: 700 }}>
-                      Harga Bundel: {formatRupiah(bundle.bundle_price)}
+                      Harga Bundel: {formatRupiah(bundle.bundle_price || 0)}
                     </span>
                     <span>
                       Estimasi Margin:{" "}
-                      <strong>{formatRupiah(bundle.total_margin)}</strong>
+                      <strong>
+                        {formatRupiah(
+                          bundle.total_margin ?? bundle.estimated_margin ?? 0,
+                        )}
+                      </strong>
                     </span>
                   </div>
                 </div>

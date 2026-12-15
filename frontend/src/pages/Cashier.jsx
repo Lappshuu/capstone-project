@@ -79,12 +79,17 @@ export default function Cashier({
   );
 
   const matchedBundles = (bundles || [])
-    .filter((b) => b.status === "approved")
+    .filter(
+      (b) =>
+        b.status === "approved" && Array.isArray(b.items) && b.items.length > 0,
+    )
     .filter((b) =>
       b.items.every((req) =>
         cart.some(
           (cartItem) =>
-            cartItem.id === req.product_id && cartItem.qty >= req.quantity,
+            (cartItem.id === req.product_id ||
+              cartItem.sku_barcode === req.sku) &&
+            cartItem.qty >= req.quantity,
         ),
       ),
     )
@@ -102,6 +107,7 @@ export default function Cashier({
 
     const payload = {
       cashier_name: "Kasir Utama",
+      total_amount: total,
       items: cart.map((item) => ({
         type: "product",
         id: item.id,
@@ -109,7 +115,32 @@ export default function Cashier({
       })),
     };
 
-    api.createTransaction(payload).catch(() => {});
+    try {
+      const res = await api.createTransaction(payload);
+      const savedTrx = res.data?.transaction || res.data;
+      if (savedTrx?.invoice_number) {
+        setTransactions((prev) => [
+          {
+            ...savedTrx,
+            items: res.data?.items || [],
+          },
+          ...prev,
+        ]);
+      } else {
+        const fallbackTrx = createLocalTransactionRecord(
+          cart.map((c) => `${c.name} (${c.qty})`).join(", "),
+          total,
+        );
+        setTransactions((prev) => [fallbackTrx, ...prev]);
+      }
+    } catch (err) {
+      console.error("Gagal simpan transaksi ke server:", err.message);
+      const fallbackTrx = createLocalTransactionRecord(
+        cart.map((c) => `${c.name} (${c.qty})`).join(", "),
+        total,
+      );
+      setTransactions((prev) => [fallbackTrx, ...prev]);
+    }
 
     setProducts((prevProducts) =>
       prevProducts.map((prod) => {
@@ -121,12 +152,6 @@ export default function Cashier({
         };
       }),
     );
-
-    const newTransaction = createLocalTransactionRecord(
-      cart.map((c) => `${c.name} (${c.qty})`).join(", "),
-      total,
-    );
-    setTransactions((prev) => [newTransaction, ...prev]);
 
     setSavedOrderSummary({
       totalItems: cart.reduce((sum, item) => sum + item.qty, 0),
