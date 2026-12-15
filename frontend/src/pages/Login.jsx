@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 
-const LOCAL_ACCOUNTS = {
+const ACCOUNTS = {
   owner: {
     password: "123",
     role: "owner",
@@ -33,69 +33,46 @@ export default function Login({ onLoginSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+
     const cleanUser = username.trim().toLowerCase();
-
-    const res = await api.login({ username: cleanUser, password });
-    const userData = res.data?.user || res.data || {};
-    const token = res.data?.token || res.token || userData.token || null;
-
-    const mappedRole =
-      userData.role === "kasir"
-        ? "cashier"
-        : userData.role === "gudang"
-          ? "warehouse"
-          : userData.role || "owner";
-
-    const session = {
-      username: cleanUser,
-      role: mappedRole,
-      name: userData.name || cleanUser,
-      token,
-    };
-    onLoginSuccess(session);
-
     if (!cleanUser || !password) {
       setErrorMsg("Nama pengguna dan kata sandi wajib diisi.");
       return;
     }
 
+    const matched = ACCOUNTS[cleanUser];
+    if (!matched || matched.password !== password) {
+      setErrorMsg("Nama pengguna atau kata sandi salah.");
+      return;
+    }
+
     setIsLoading(true);
+    let token = null;
+
     try {
-      const res = await api.login({ username: cleanUser, password });
-      const userData = res.data || {};
-      const mappedRole =
-        userData.role === "kasir"
-          ? "cashier"
-          : userData.role === "gudang"
-            ? "warehouse"
-            : userData.role || "owner";
-
-      const session = {
-        username: cleanUser,
-        role: mappedRole,
-        name: userData.name || cleanUser,
-      };
-      onLoginSuccess(session);
-
-      if (mappedRole === "cashier") navigate("/cashier");
-      else if (mappedRole === "warehouse") navigate("/products?role=warehouse");
-      else navigate("/owner/dashboard");
-    } catch {
-      const matched = LOCAL_ACCOUNTS[cleanUser];
-      if (matched && matched.password === password) {
-        const session = {
-          username: cleanUser,
-          role: matched.role,
-          name: matched.name,
-        };
-        onLoginSuccess(session);
-        navigate(matched.redirect);
-      } else {
-        setErrorMsg("Nama pengguna atau kata sandi salah.");
-      }
+      // Backend Express meminta payload { role } untuk menerbitkan JWT token
+      const res = await api.login({ role: matched.role });
+      token =
+        res.data?.token ||
+        res.token ||
+        res.data?.accessToken ||
+        res.accessToken ||
+        null;
+    } catch (err) {
+      console.warn("Login fallback tanpa token server:", err.message);
     } finally {
       setIsLoading(false);
     }
+
+    const session = {
+      username: cleanUser,
+      role: matched.role,
+      name: matched.name,
+      token,
+    };
+
+    onLoginSuccess(session);
+    navigate(matched.redirect);
   };
 
   return (
@@ -202,15 +179,10 @@ export default function Login({ onLoginSuccess }) {
           >
             <strong>Akun Akses Cepat (Kata Sandi: 123):</strong>
             <div>
-              • <code>owner</code> — Dashboard, Harga Produk, Transaksi &
-              Analitik AI
+              • <code>owner</code> — Dashboard, Harga Produk, Transaksi & Analitik AI
             </div>
-            <div>
-              • <code>kasir</code> — Kasir POS & Cek Stok
-            </div>
-            <div>
-              • <code>gudang</code> — Tambah & Restock Inventaris
-            </div>
+            <div>• <code>kasir</code> — Kasir POS & Cek Stok</div>
+            <div>• <code>gudang</code> — Tambah & Restock Inventaris</div>
           </div>
         </div>
       </main>
