@@ -145,7 +145,7 @@ export default function Cashier({
           <input
             type="text"
             className="search-pill full"
-            placeholder="Scan barcode (SKU) atau cari nama produk..."
+            placeholder="Cari nama produk..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoComplete="off"
@@ -367,10 +367,6 @@ export default function Cashier({
               ✓
             </div>
             <h3 style={{ margin: 0 }}>Pesanan Tersimpan!</h3>
-            <p className="subtitle-text" style={{ fontSize: "14px" }}>
-              Transaksi sebanyak {savedOrderSummary.totalItems} item berhasil
-              dicatat dan stok otomatis berkurang.
-            </p>
             <div
               style={{
                 backgroundColor: "var(--autumn-cream-light)",
