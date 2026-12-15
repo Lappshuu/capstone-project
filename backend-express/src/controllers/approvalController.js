@@ -26,8 +26,8 @@ const getPendingApprovals = async (req, res) => {
     return res.status(200).json({
       status: 'success',
       data: {
-        pending_restocks: restocks.rows,
-        pending_bundles: bundles.rows,
+        bundles: bundles.rows,
+        restocks: restocks.rows,
       },
     });
   } catch (err) {
@@ -40,7 +40,8 @@ const processApproval = async (req, res) => {
   const { type, id } = req.params;
   const { status } = req.body;
 
-  if (!['restock', 'bundle'].includes(type)) {
+  const normalizedType = type.replace(/s$/, ''); // mendukung 'restock'/'restocks' & 'bundle'/'bundles'
+  if (!['restock', 'bundle'].includes(normalizedType)) {
     return res.status(400).json({
       status: 'fail',
       message: "Tipe approval harus 'restock' atau 'bundle'.",
@@ -49,7 +50,7 @@ const processApproval = async (req, res) => {
 
   try {
     const query =
-      type === 'restock'
+      normalizedType === 'restock'
         ? 'UPDATE restock_recommendations SET approval_status = $1 WHERE id = $2 RETURNING *'
         : 'UPDATE bundles SET status = $1 WHERE id = $2 RETURNING *';
 
@@ -58,14 +59,17 @@ const processApproval = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({
         status: 'fail',
-        message: `Data ${type} dengan ID ${id} tidak ditemukan.`,
+        message: `Data ${normalizedType} dengan ID ${id} tidak ditemukan.`,
       });
     }
 
     return res.status(200).json({
       status: 'success',
-      message: `Rekomendasi ${type} berhasil di-${status}.`,
-      data: result.rows[0],
+      message: `Rekomendasi ${normalizedType} berhasil di-${status}.`,
+      data: {
+        ...result.rows[0],
+        status,
+      },
     });
   } catch (err) {
     return res.status(500).json({ status: 'fail', message: err.message });
