@@ -2,11 +2,14 @@ const Joi = require('joi');
 const db = require('../config/db');
 
 const approvalActionSchema = Joi.object({
-  status: Joi.string().valid('approved', 'rejected').required().messages({
-    'any.only': 'Status harus bernilai approved atau rejected',
-    'any.required': 'Field status wajib diisi',
-  }),
-});
+  status: Joi.string()
+    .valid('approved', 'rejected', 'active', 'inactive', 'pending', 'pending_approval')
+    .required()
+    .messages({
+      'any.only': 'Status tidak valid',
+      'any.required': 'Field status wajib diisi',
+    }),
+}).unknown(true);
 
 // GET /api/v1/approvals/pending
 const getPendingApprovals = async (req, res) => {
@@ -15,18 +18,58 @@ const getPendingApprovals = async (req, res) => {
       `SELECT r.*, p.name AS product_name, p.sku_barcode, p.current_stock
        FROM restock_recommendations r
        JOIN products p ON r.product_id = p.id
-       WHERE r.approval_status = 'pending_approval'
        ORDER BY r.created_at DESC`
     );
 
-    const bundles = await db.query(
-      `SELECT * FROM bundles WHERE status = 'pending_approval' ORDER BY created_at DESC`
+    const bundlesRes = await db.query(`SELECT * FROM bundles ORDER BY id ASC`);
+    const bundleItemsRes = await db.query(
+      `SELECT bi.*, p.name AS product_name, p.sku_barcode, p.unit_price
+       FROM bundle_items bi
+       LEFT JOIN products p ON bi.product_id = p.id`
     );
+
+    const itemsByBundle = {};
+    for (const row of bundleItemsRes.rows) {
+      if (!itemsByBundle[row.bundle_id]) {
+        itemsByBundle[row.bundle_id] = [];
+      }
+      itemsByBundle[row.bundle_id].push({
+        product_id: row.product_id,
+        sku: row.sku_barcode,
+        name: row.product_name || 'Produk',
+        qty: row.quantity,
+        quantity: row.quantity,
+        unit_price: Number(row.unit_price || 0),
+      });
+    }
+
+    const formattedBundles = bundlesRes.rows.map((b) => {
+      const comps = itemsByBundle[b.id] || [];
+      const normalPrice = comps.reduce(
+        (sum, item) => sum + item.unit_price * item.qty,
+        0
+      );
+      const bundlePrice = Number(b.bundle_price || 0);
+      const margin = Number(
+        b.total_margin ?? b.estimated_margin ?? Math.max(0, bundlePrice - normalPrice * 0.8)
+      );
+
+      return {
+        ...b,
+        bundle_name: b.bundle_name || b.name || 'Paket Bundel',
+        items: comps,
+        normal_price: Number(b.normal_price ?? normalPrice),
+        bundle_price: bundlePrice,
+        total_margin: margin,
+        estimated_margin: margin,
+        status: b.status || 'approved',
+      };
+    });
 
     return res.status(200).json({
       status: 'success',
       data: {
-        bundles: bundles.rows,
+        bundles: formattedBundles,
         restocks: restocks.rows,
       },
     });
@@ -38,9 +81,13 @@ const getPendingApprovals = async (req, res) => {
 // PATCH /api/v1/approvals/:type/:id
 const processApproval = async (req, res) => {
   const { type, id } = req.params;
-  const { status } = req.body;
+  const rawStatus = req.body.status;
 
-  const normalizedType = type.replace(/s$/, ''); // mendukung 'restock'/'restocks' & 'bundle'/'bundles'
+  let dbStatus = rawStatus;
+  if (rawStatus === 'active') dbStatus = 'approved';
+  if (rawStatus === 'inactive' || rawStatus === 'pending') dbStatus = 'rejected';
+
+  const normalizedType = type.replace(/s$/, '');
   if (!['restock', 'bundle'].includes(normalizedType)) {
     return res.status(400).json({
       status: 'fail',
@@ -49,12 +96,15 @@ const processApproval = async (req, res) => {
   }
 
   try {
+    const isNumericId = !isNaN(Number(id));
     const query =
       normalizedType === 'restock'
         ? 'UPDATE restock_recommendations SET approval_status = $1 WHERE id = $2 RETURNING *'
-        : 'UPDATE bundles SET status = $1 WHERE id = $2 RETURNING *';
+        : isNumericId
+          ? 'UPDATE bundles SET status = $1 WHERE id = $2 RETURNING *'
+          : 'UPDATE bundles SET status = $1 WHERE bundle_barcode = $2 RETURNING *';
 
-    const result = await db.query(query, [status, id]);
+    const result = await db.query(query, [dbStatus, isNumericId ? Number(id) : id]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({
@@ -65,10 +115,10 @@ const processApproval = async (req, res) => {
 
     return res.status(200).json({
       status: 'success',
-      message: `Rekomendasi ${normalizedType} berhasil di-${status}.`,
+      message: `Rekomendasi ${normalizedType} berhasil di-${dbStatus}.`,
       data: {
         ...result.rows[0],
-        status,
+        status: dbStatus,
       },
     });
   } catch (err) {
