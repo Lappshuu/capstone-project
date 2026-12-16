@@ -102,49 +102,18 @@ export default function Cashier({
   const totalDiscount = matchedBundles.reduce((sum, b) => sum + b.discount, 0);
   const total = subtotal - totalDiscount;
 
-  const handleSaveOrder = async () => {
+  const handleSaveOrder = () => {
     if (cart.length === 0) return;
 
-    const payload = {
-      cashier_name: "Kasir Utama",
-      total_amount: total,
-      items: cart.map((item) => ({
-        type: "product",
-        id: item.id,
-        quantity: item.qty,
-      })),
-    };
+    const currentCart = [...cart];
+    const currentSubtotal = subtotal;
+    const currentDiscount = totalDiscount;
+    const currentTotal = total;
 
-    try {
-      const res = await api.createTransaction(payload);
-      const savedTrx = res.data?.transaction || res.data;
-      if (savedTrx?.invoice_number) {
-        setTransactions((prev) => [
-          {
-            ...savedTrx,
-            items: res.data?.items || [],
-          },
-          ...prev,
-        ]);
-      } else {
-        const fallbackTrx = createLocalTransactionRecord(
-          cart.map((c) => `${c.name} (${c.qty})`).join(", "),
-          total,
-        );
-        setTransactions((prev) => [fallbackTrx, ...prev]);
-      }
-    } catch (err) {
-      console.error("Gagal simpan transaksi ke server:", err.message);
-      const fallbackTrx = createLocalTransactionRecord(
-        cart.map((c) => `${c.name} (${c.qty})`).join(", "),
-        total,
-      );
-      setTransactions((prev) => [fallbackTrx, ...prev]);
-    }
-
+    // 1. Optimistic UI: langsung tampilkan pop-up & update stok dalam 0 detik
     setProducts((prevProducts) =>
       prevProducts.map((prod) => {
-        const bought = cart.find((c) => c.id === prod.id);
+        const bought = currentCart.find((c) => c.id === prod.id);
         if (!bought) return prod;
         return {
           ...prod,
@@ -153,13 +122,48 @@ export default function Cashier({
       }),
     );
 
+    const tempTrx = createLocalTransactionRecord(
+      currentCart.map((c) => `${c.name} (${c.qty})`).join(", "),
+      currentTotal,
+    );
+    setTransactions((prev) => [tempTrx, ...prev]);
+
     setSavedOrderSummary({
-      totalItems: cart.reduce((sum, item) => sum + item.qty, 0),
-      subtotal,
-      totalDiscount,
-      total,
+      totalItems: currentCart.reduce((sum, item) => sum + item.qty, 0),
+      subtotal: currentSubtotal,
+      totalDiscount: currentDiscount,
+      total: currentTotal,
     });
     setCart([]);
+
+    // 2. Sinkron ke back-end Express di latar belakang tanpa menahan layar kasir
+    const payload = {
+      cashier_name: "Kasir Utama",
+      total_amount: currentTotal,
+      items: currentCart.map((item) => ({
+        type: "product",
+        id: item.id,
+        quantity: item.qty,
+      })),
+    };
+
+    api
+      .createTransaction(payload)
+      .then((res) => {
+        const savedTrx = res.data?.transaction || res.data;
+        if (savedTrx?.invoice_number) {
+          setTransactions((prev) =>
+            prev.map((t) =>
+              t.invoice_number === tempTrx.invoice_number
+                ? { ...savedTrx, items: res.data?.items || [] }
+                : t,
+            ),
+          );
+        }
+      })
+      .catch((err) => {
+        console.error("Gagal sinkron transaksi ke server:", err.message);
+      });
   };
 
   return (
