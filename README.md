@@ -295,14 +295,3 @@ Respons chat menyertakan `detected_intent`, `intent_confidence`, `intent_source`
 | Kontrak API disepakati & didokumentasikan | ✅ | `docs/API_CONTRACT.md` **Final v1.1** (disepakati tim Full-stack) |
 | Penanganan input invalid & kegagalan AI | ✅ | 400/401/422/429/502/503/504 + retry, bagian 6 |
 | Dokumentasi API dapat dicoba langsung | ✅ | Swagger `/docs`, ReDoc `/redoc`, `/openapi.json` |
-
-## 9. Cakupan yang Sengaja Tidak Dikerjakan
-
-Agar tidak ada klaim berlebihan, dua item berikut **tidak** diklaim selesai:
-
-| Item | Status | Alasan |
-| :--- | :--- | :--- |
-| RAG (embedding + vector database) | ❌ Tidak dikerjakan | Copilot memakai *grounded context injection* langsung dari data operasional, bukan retrieval dari vector DB. Klaim RAG dihapus dari README. |
-| Integrasi WhatsApp/Telegram | ❌ Tidak dikerjakan | Yang tersedia hanya **draf teks promo** di dalam jawaban Copilot, bukan webhook/bot yang terhubung ke kanal pesan. |
-
-Keduanya dapat menjadi *future work*; jangan dicentang TRUE sampai implementasinya benar-benar ada.
