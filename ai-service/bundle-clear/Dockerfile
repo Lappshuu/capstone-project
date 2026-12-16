@@ -21,4 +21,4 @@ COPY data/ ./data/
 EXPOSE 8001
 
 # Jalankan server Uvicorn saat container aktif
-CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8001"]
+CMD sh -c "python -m uvicorn app:app --host 0.0.0.0 --port ${PORT:-8001}"
