@@ -17,8 +17,8 @@ COPY app.py .
 COPY src/ ./src/
 COPY data/ ./data/
 
-# Buka port 8000 untuk FastAPI
-EXPOSE 8000
+# Buka port 8001 untuk FastAPI
+EXPOSE 8001
 
 # Jalankan server Uvicorn saat container aktif
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8001"]
