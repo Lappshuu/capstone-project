@@ -14,6 +14,33 @@ import {
 } from "./data/mockData";
 import { api } from "./services/api";
 
+const INITIAL_DISCOUNT_RECOMMENDATIONS = [
+  {
+    id: "DSC001",
+    sku_barcode: "SKU003",
+    product_name: "Cangkir Keramik",
+    current_stock: 40,
+    normal_price: 12000,
+    discount_pct: 15,
+    discounted_price: 10200,
+    reason:
+      "Perputaran stok sedang (pertengahan), cocok untuk promo dorong penjualan.",
+    status: "pending_approval",
+  },
+  {
+    id: "DSC002",
+    sku_barcode: "SKU011",
+    product_name: "Teh Celup 25 pcs",
+    current_stock: 22,
+    normal_price: 7500,
+    discount_pct: 10,
+    discounted_price: 6750,
+    reason:
+      "Stok aman di level menengah; diskon ringan meningkatkan frekuensi beli.",
+    status: "pending_approval",
+  },
+];
+
 function ProtectedRoute({ user, allowedRoles, children }) {
   if (!user) {
     return <Navigate to="/" replace />;
@@ -42,6 +69,7 @@ export default function App() {
 
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [bundles, setBundles] = useState(INITIAL_BUNDLES);
+  const [discounts, setDiscounts] = useState(INITIAL_DISCOUNT_RECOMMENDATIONS);
   const [restocks, setRestocks] = useState(INITIAL_RESTOCK_RECOMMENDATIONS);
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
 
@@ -70,6 +98,12 @@ export default function App() {
       .then((res) => {
         if (Array.isArray(res.data?.bundles) && res.data.bundles.length > 0) {
           setBundles(res.data.bundles);
+        }
+        if (
+          Array.isArray(res.data?.discounts) &&
+          res.data.discounts.length > 0
+        ) {
+          setDiscounts(res.data.discounts);
         }
         if (Array.isArray(res.data?.restocks) && res.data.restocks.length > 0) {
           setRestocks(res.data.restocks);
@@ -103,6 +137,7 @@ export default function App() {
                 products={products}
                 setProducts={setProducts}
                 bundles={bundles}
+                discounts={discounts}
                 setTransactions={setTransactions}
               />
             </ProtectedRoute>
@@ -150,6 +185,8 @@ export default function App() {
               <OwnerAnalytics
                 bundles={bundles}
                 setBundles={setBundles}
+                discounts={discounts}
+                setDiscounts={setDiscounts}
                 restocks={restocks}
               />
             </ProtectedRoute>
