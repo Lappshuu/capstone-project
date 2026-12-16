@@ -1,6 +1,8 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from src.config import (
@@ -16,6 +18,15 @@ app = FastAPI(
     title="Bundle-Clear ML Service",
     description="API Rekomendasi Bundling 1-Harga (FP-Growth + Linear Programming)",
     version="1.0.0",
+)
+
+# --- Konfigurasi CORS ---
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -71,7 +82,7 @@ def generate_bundles(payload: GenerateBundlesRequest):
     Returns
     -------
     GenerateBundlesResponse
-        Daftar bundle dengan ``bundle_name``, ``bundle_price``,
+        Daftar bundle dengan ``bundle_code``, ``bundle_name``, ``bundle_price``,
         ``total_margin``, dan ``items`` berupa ``product_id`` + ``quantity``.
         Parameter pipeline diambil dari ``src.config`` (sama seperti notebook).
     """
@@ -101,7 +112,7 @@ def generate_bundles(payload: GenerateBundlesRequest):
         ]
         formatted_bundles.append(
             BundleSchema(
-                bundle_code =f"BND-{today_str}-{idx:02d}",
+                bundle_code=f"BND-{today_str}-{idx:02d}",
                 bundle_name=f"Paket Hemat #{idx}: {nama_gabungan}",
                 bundle_price=res["harga_bundle"],
                 total_margin=res["estimasi_profit"],
