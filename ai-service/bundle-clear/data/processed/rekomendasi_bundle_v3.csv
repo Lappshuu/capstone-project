@@ -1,0 +1,3 @@
+skus,nama_produk,perputaran,stok_tersedia,total_harga_normal,total_harga_beli,harga_bundle,hemat_rp,diskon_persen,estimasi_profit,support,confidence,lift
+"['SKU005', 'SKU006', 'SKU011']","['Gula Pasir 1kg', 'Mi Instan Goreng', 'Teh Celup 25 pcs']","['cepat', 'cepat', 'lambat']",4,29000,25000,27500,1500,5.17,2500,0.0038,0.2909,5.4011
+"['SKU005', 'SKU011']","['Gula Pasir 1kg', 'Teh Celup 25 pcs']","['cepat', 'lambat']",4,25500,22000,24200,1300,5.1,2200,0.0386,0.7168,4.2907
