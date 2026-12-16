@@ -1,0 +1,294 @@
+{
+  "created_at": "2026-12-12T10:01:22.343721+00:00",
+  "selection_metric": "ensemble_mae_1_14",
+  "tie_breaker": "ensemble_rmse_1_14",
+  "safety_k": 1.5,
+  "selected_name": "wide_slow",
+  "selected_params": {
+    "objective": "reg:absoluteerror",
+    "n_estimators": 900,
+    "learning_rate": 0.03,
+    "max_depth": 5,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": 42,
+    "n_jobs": -1,
+    "min_child_weight": 2
+  },
+  "results": [
+    {
+      "name": "baseline_v1",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 400,
+        "learning_rate": 0.05,
+        "max_depth": 4,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "overrides": {},
+      "xgb": {
+        "label": "baseline_v1_xgb",
+        "target_col": "terjual",
+        "mae": 1.1988292224053678,
+        "rmse": 1.995092219641848,
+        "bias": -0.7413096104762908,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "baseline_v1_ens",
+        "target_col": "terjual",
+        "mae": 1.1440923535062653,
+        "rmse": 1.7512019031475057,
+        "bias": -0.2693863883815804,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7631578947368421,
+        "avg_overstock_units": 3.6052631578947367,
+        "avg_understock_units": 0.7368421052631579,
+        "total_overstock_units": 137.0,
+        "total_understock_units": 28.0,
+        "mae_total_7d": 3.6512017274175195,
+        "bias_total_7d": -1.869873729141996,
+        "skus_evaluated": 38
+      }
+    },
+    {
+      "name": "shallow_fast",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 300,
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "overrides": {
+        "n_estimators": 300,
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8
+      },
+      "xgb": {
+        "label": "shallow_fast_xgb",
+        "target_col": "terjual",
+        "mae": 1.1953697202631615,
+        "rmse": 1.9955327335099304,
+        "bias": -0.7576138303259862,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "shallow_fast_ens",
+        "target_col": "terjual",
+        "mae": 1.143732039750284,
+        "rmse": 1.7516950186725417,
+        "bias": -0.27753849830642807,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7894736842105263,
+        "avg_overstock_units": 3.5,
+        "avg_understock_units": 0.7368421052631579,
+        "total_overstock_units": 133.0,
+        "total_understock_units": 28.0,
+        "mae_total_7d": 3.6553783208653297,
+        "bias_total_7d": -1.8926687206055128,
+        "skus_evaluated": 38
+      }
+    },
+    {
+      "name": "shallow_slow",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 700,
+        "learning_rate": 0.03,
+        "max_depth": 3,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "overrides": {
+        "n_estimators": 700,
+        "learning_rate": 0.03,
+        "max_depth": 3,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8
+      },
+      "xgb": {
+        "label": "shallow_slow_xgb",
+        "target_col": "terjual",
+        "mae": 1.1976333861644064,
+        "rmse": 1.9928351389292671,
+        "bias": -0.766287083478115,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "shallow_slow_ens",
+        "target_col": "terjual",
+        "mae": 1.142869893803262,
+        "rmse": 1.7483718117943567,
+        "bias": -0.2818751248824926,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7631578947368421,
+        "avg_overstock_units": 3.5,
+        "avg_understock_units": 0.7631578947368421,
+        "total_overstock_units": 133.0,
+        "total_understock_units": 29.0,
+        "mae_total_7d": 3.6597153586199895,
+        "bias_total_7d": -1.914197454571756,
+        "skus_evaluated": 38
+      }
+    },
+    {
+      "name": "deep_regularized",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 400,
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "random_state": 42,
+        "n_jobs": -1,
+        "min_child_weight": 5
+      },
+      "overrides": {
+        "n_estimators": 400,
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "subsample": 0.7,
+        "colsample_bytree": 0.7,
+        "min_child_weight": 5
+      },
+      "xgb": {
+        "label": "deep_regularized_xgb",
+        "target_col": "terjual",
+        "mae": 1.2152235976721186,
+        "rmse": 2.0171764261094687,
+        "bias": -0.7242011518513595,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "deep_regularized_ens",
+        "target_col": "terjual",
+        "mae": 1.1567034202448436,
+        "rmse": 1.7551010389085926,
+        "bias": -0.2608321590691148,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7631578947368421,
+        "avg_overstock_units": 3.6578947368421053,
+        "avg_understock_units": 0.7631578947368421,
+        "total_overstock_units": 139.0,
+        "total_understock_units": 29.0,
+        "mae_total_7d": 3.753214730198874,
+        "bias_total_7d": -1.8335635650261002,
+        "skus_evaluated": 38
+      }
+    },
+    {
+      "name": "wide_slow",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 900,
+        "learning_rate": 0.03,
+        "max_depth": 5,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "random_state": 42,
+        "n_jobs": -1,
+        "min_child_weight": 2
+      },
+      "overrides": {
+        "n_estimators": 900,
+        "learning_rate": 0.03,
+        "max_depth": 5,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "min_child_weight": 2
+      },
+      "xgb": {
+        "label": "wide_slow_xgb",
+        "target_col": "terjual",
+        "mae": 1.1967102646662702,
+        "rmse": 1.980907291726719,
+        "bias": -0.710325090041691,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "wide_slow_ens",
+        "target_col": "terjual",
+        "mae": 1.1391515644166224,
+        "rmse": 1.7443486145269311,
+        "bias": -0.2538941281642804,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7368421052631579,
+        "avg_overstock_units": 3.5789473684210527,
+        "avg_understock_units": 0.7368421052631579,
+        "total_overstock_units": 136.0,
+        "total_understock_units": 28.0,
+        "mae_total_7d": 3.6802992597691255,
+        "bias_total_7d": -1.8448456232080948,
+        "skus_evaluated": 38
+      }
+    },
+    {
+      "name": "stumps",
+      "params": {
+        "objective": "reg:absoluteerror",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "max_depth": 2,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "overrides": {
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "max_depth": 2,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9
+      },
+      "xgb": {
+        "label": "stumps_xgb",
+        "target_col": "terjual",
+        "mae": 1.2006094759845343,
+        "rmse": 1.9920698398884809,
+        "bias": -0.7039288945442853,
+        "n": 532
+      },
+      "ensemble": {
+        "label": "stumps_ens",
+        "target_col": "terjual",
+        "mae": 1.1515969622317381,
+        "rmse": 1.7579984209100379,
+        "bias": -0.25069603041557764,
+        "n": 532
+      },
+      "business": {
+        "service_level": 0.7105263157894737,
+        "avg_overstock_units": 3.6578947368421053,
+        "avg_understock_units": 0.8157894736842105,
+        "total_overstock_units": 139.0,
+        "total_understock_units": 31.0,
+        "mae_total_7d": 3.6769116813793024,
+        "bias_total_7d": -1.8380310871320342,
+        "skus_evaluated": 38
+      }
+    }
+  ]
+}
