@@ -433,16 +433,19 @@ export default function ProductModal({
                 </div>
                 <div
                   style={{
+                    backgroundColor: "var(--autumn-cream-light)",
+                    border: "1px solid var(--border-subtle)",
+                    padding: "12px 14px",
+                    borderRadius: "12px",
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "12.5px",
+                    alignItems: "center",
+                    fontSize: "13.5px",
                   }}
                 >
-                  <span>Margin untuk Model AI:</span>
-                  <strong>
-                    {effectiveMarginPct}% (
-                    {formatRupiah(Math.max(0, finalUnitPrice - costPerPcs))}
-                    /pcs)
+                  <span>Harga Jual Final di Kasir:</span>
+                  <strong style={{ fontSize: "15px" }}>
+                    {formatRupiah(finalUnitPrice)} / pcs
                   </strong>
                 </div>
               </div>
