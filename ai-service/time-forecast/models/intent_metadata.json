@@ -1,0 +1,183 @@
+{
+  "model_version": "tfidf-word-char__logreg-v2",
+  "dataset_fingerprint": "67b59d58235246272591fe7253732cc5580202c65d0acabf70394730fbdabfea",
+  "dataset_rows": 273,
+  "accuracy": 0.8405797101449275,
+  "train_rows": 204,
+  "test_rows": 69,
+  "labels": [
+    "di_luar_konteks",
+    "keluhan",
+    "tanya_laporan_penjualan",
+    "tanya_produk",
+    "tanya_produk_promo",
+    "tanya_rekomendasi",
+    "tanya_stok_restock",
+    "tanya_umum"
+  ],
+  "label_counts": {
+    "tanya_stok_restock": 35,
+    "tanya_produk": 34,
+    "tanya_rekomendasi": 34,
+    "tanya_laporan_penjualan": 34,
+    "tanya_produk_promo": 34,
+    "keluhan": 34,
+    "tanya_umum": 34,
+    "di_luar_konteks": 34
+  },
+  "classification_report": {
+    "di_luar_konteks": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1-score": 0.75,
+      "support": 8.0
+    },
+    "keluhan": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1-score": 0.8888888888888888,
+      "support": 8.0
+    },
+    "tanya_laporan_penjualan": {
+      "precision": 1.0,
+      "recall": 0.5555555555555556,
+      "f1-score": 0.7142857142857143,
+      "support": 9.0
+    },
+    "tanya_produk": {
+      "precision": 0.7272727272727273,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8,
+      "support": 9.0
+    },
+    "tanya_produk_promo": {
+      "precision": 0.8888888888888888,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8888888888888888,
+      "support": 9.0
+    },
+    "tanya_rekomendasi": {
+      "precision": 0.7272727272727273,
+      "recall": 1.0,
+      "f1-score": 0.8421052631578947,
+      "support": 8.0
+    },
+    "tanya_stok_restock": {
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.9411764705882353,
+      "support": 9.0
+    },
+    "tanya_umum": {
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "f1-score": 0.875,
+      "support": 9.0
+    },
+    "accuracy": 0.8405797101449275,
+    "macro avg": {
+      "precision": 0.8616792929292929,
+      "recall": 0.84375,
+      "f1-score": 0.8375431532262028,
+      "support": 69.0
+    },
+    "weighted avg": {
+      "precision": 0.8661396574440053,
+      "recall": 0.8405797101449275,
+      "f1-score": 0.8380016359455046,
+      "support": 69.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      6,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      5,
+      3,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      8,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      8,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      8,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+    ]
+  ],
+  "confusion_matrix_labels": [
+    "di_luar_konteks",
+    "keluhan",
+    "tanya_laporan_penjualan",
+    "tanya_produk",
+    "tanya_produk_promo",
+    "tanya_rekomendasi",
+    "tanya_stok_restock",
+    "tanya_umum"
+  ]
+}

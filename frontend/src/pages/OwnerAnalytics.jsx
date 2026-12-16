@@ -3,33 +3,6 @@ import Layout from "../components/Layout";
 import { formatRupiah } from "../utils/format";
 import { api } from "../services/api";
 
-const INITIAL_DISCOUNT_RECOMMENDATIONS = [
-  {
-    id: "DSC001",
-    sku_barcode: "SKU003",
-    product_name: "Cangkir Keramik",
-    current_stock: 40,
-    normal_price: 12000,
-    discount_pct: 15,
-    discounted_price: 10200,
-    reason:
-      "Perputaran stok sedang (pertengahan), cocok untuk promo dorong penjualan.",
-    status: "pending_approval",
-  },
-  {
-    id: "DSC002",
-    sku_barcode: "SKU011",
-    product_name: "Teh Celup 25 pcs",
-    current_stock: 22,
-    normal_price: 7500,
-    discount_pct: 10,
-    discounted_price: 6750,
-    reason:
-      "Stok aman di level menengah; diskon ringan meningkatkan frekuensi beli.",
-    status: "pending_approval",
-  },
-];
-
 function formatShortDate(dateStr) {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
@@ -41,12 +14,16 @@ function formatShortDate(dateStr) {
   });
 }
 
-export default function OwnerAnalytics({ bundles, setBundles, restocks }) {
+export default function OwnerAnalytics({
+  bundles,
+  setBundles,
+  discounts,
+  setDiscounts,
+  restocks,
+}) {
   const [minMarginPct, setMinMarginPct] = useState(10);
   const [isGeneratingBundle, setIsGeneratingBundle] = useState(false);
   const [bundleNotice, setBundleNotice] = useState("");
-
-  const [discounts, setDiscounts] = useState(INITIAL_DISCOUNT_RECOMMENDATIONS);
 
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState("");
@@ -368,7 +345,7 @@ export default function OwnerAnalytics({ bundles, setBundles, restocks }) {
           <div
             style={{ display: "flex", flexDirection: "column", gap: "10px" }}
           >
-            {discounts.map((disc) => {
+            {(discounts || []).map((disc) => {
               const isDiscountActive = disc.status === "approved";
               return (
                 <div

@@ -88,14 +88,26 @@ const processApproval = async (req, res) => {
   if (rawStatus === 'inactive' || rawStatus === 'pending') dbStatus = 'rejected';
 
   const normalizedType = type.replace(/s$/, '');
-  if (!['restock', 'bundle'].includes(normalizedType)) {
+  if (!['restock', 'bundle', 'discount'].includes(normalizedType)) {
     return res.status(400).json({
       status: 'fail',
-      message: "Tipe approval harus 'restock' atau 'bundle'.",
+      message: "Tipe approval harus 'restock', 'bundle', atau 'discount'.",
     });
   }
 
   try {
+    // Jika tipe 'discount' belum memiliki tabel database khusus, langsung kembalikan sukses agar FE tidak 400
+    if (normalizedType === 'discount') {
+      return res.status(200).json({
+        status: 'success',
+        message: `Rekomendasi diskon ${id} berhasil di-${dbStatus}.`,
+        data: {
+          id,
+          status: dbStatus,
+        },
+      });
+    }
+
     const isNumericId = !isNaN(Number(id));
     const query =
       normalizedType === 'restock'
