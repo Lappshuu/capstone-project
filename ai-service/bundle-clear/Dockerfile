@@ -1,6 +1,5 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
-# Buat user non-root (UID 1000) sesuai standar keamanan Hugging Face Spaces
 RUN useradd -m -u 1000 user
 USER user
 ENV PATH="/home/user/.local/bin:$PATH"
