@@ -73,10 +73,6 @@ export default function ProductModal({
 
   // Kalkulasi otomatis untuk Owner
   const finalUnitPrice = Number(sellPrice || 0);
-  const effectiveMarginPct =
-    finalUnitPrice > 0
-      ? (((finalUnitPrice - costPerPcs) / finalUnitPrice) * 100).toFixed(1)
-      : "0.0";
 
   const titles = {
     add: "Tambah Produk Baru (Gudang)",
@@ -418,33 +414,15 @@ export default function ProductModal({
                   padding: "12px 14px",
                   borderRadius: "12px",
                   display: "flex",
-                  flexDirection: "column",
-                  gap: "4px",
+                  justifyContent: "space-between",
+                  alignItems: "center",
                   fontSize: "13.5px",
                 }}
               >
-                <div
-                  style={{ display: "flex", justifyContent: "space-between" }}
-                >
-                  <span>Harga Jual Final di Kasir:</span>
-                  <strong style={{ fontSize: "15px" }}>
-                    {formatRupiah(finalUnitPrice)} / pcs
-                  </strong>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: "12.5px",
-                  }}
-                >
-                  <span>Margin untuk Model AI:</span>
-                  <strong>
-                    {effectiveMarginPct}% (
-                    {formatRupiah(Math.max(0, finalUnitPrice - costPerPcs))}
-                    /pcs)
-                  </strong>
-                </div>
+                <span>Harga Jual Final di Kasir:</span>
+                <strong style={{ fontSize: "15px" }}>
+                  {formatRupiah(finalUnitPrice)} / pcs
+                </strong>
               </div>
             </>
           )}

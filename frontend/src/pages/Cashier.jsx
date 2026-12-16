@@ -24,6 +24,7 @@ export default function Cashier({
   products,
   setProducts,
   bundles,
+  discounts,
   setTransactions,
 }) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,6 +40,10 @@ export default function Cashier({
       item.sku_barcode.toLowerCase().includes(q)
     );
   });
+
+  const activeDiscounts = (discounts || []).filter(
+    (d) => d.status === "approved" && Number(d.discount_pct) > 0,
+  );
 
   const getItemQty = (id) => {
     const found = cart.find((item) => item.id === id);
@@ -79,12 +84,17 @@ export default function Cashier({
   );
 
   const matchedBundles = (bundles || [])
-    .filter((b) => b.status === "approved")
+    .filter(
+      (b) =>
+        b.status === "approved" && Array.isArray(b.items) && b.items.length > 0,
+    )
     .filter((b) =>
       b.items.every((req) =>
         cart.some(
           (cartItem) =>
-            cartItem.id === req.product_id && cartItem.qty >= req.quantity,
+            (cartItem.id === req.product_id ||
+              cartItem.sku_barcode === req.sku) &&
+            cartItem.qty >= req.quantity,
         ),
       ),
     )
@@ -94,26 +104,46 @@ export default function Cashier({
     }))
     .filter((b) => b.discount > 0);
 
-  const totalDiscount = matchedBundles.reduce((sum, b) => sum + b.discount, 0);
+  const matchedDiscounts = cart
+    .map((cartItem) => {
+      const disc = activeDiscounts.find(
+        (d) => d.sku_barcode === cartItem.sku_barcode,
+      );
+      if (!disc) return null;
+      const perUnitDiscount = Math.round(
+        (Number(cartItem.unit_price) * Number(disc.discount_pct)) / 100,
+      );
+      return {
+        id: disc.id,
+        name: `${cartItem.name} (${disc.discount_pct}%)`,
+        discount: perUnitDiscount * cartItem.qty,
+      };
+    })
+    .filter((d) => d && d.discount > 0);
+
+  const bundleDiscountTotal = matchedBundles.reduce(
+    (sum, b) => sum + b.discount,
+    0,
+  );
+  const productDiscountTotal = matchedDiscounts.reduce(
+    (sum, d) => sum + d.discount,
+    0,
+  );
+  const totalDiscount = bundleDiscountTotal + productDiscountTotal;
   const total = subtotal - totalDiscount;
 
-  const handleSaveOrder = async () => {
+  const handleSaveOrder = () => {
     if (cart.length === 0) return;
 
-    const payload = {
-      cashier_name: "Kasir Utama",
-      items: cart.map((item) => ({
-        type: "product",
-        id: item.id,
-        quantity: item.qty,
-      })),
-    };
+    const currentCart = [...cart];
+    const currentSubtotal = subtotal;
+    const currentDiscount = totalDiscount;
+    const currentTotal = total;
 
-    api.createTransaction(payload).catch(() => {});
-
+    // 1. Optimistic UI: langsung tampilkan pop-up & update stok dalam 0 detik
     setProducts((prevProducts) =>
       prevProducts.map((prod) => {
-        const bought = cart.find((c) => c.id === prod.id);
+        const bought = currentCart.find((c) => c.id === prod.id);
         if (!bought) return prod;
         return {
           ...prod,
@@ -122,19 +152,48 @@ export default function Cashier({
       }),
     );
 
-    const newTransaction = createLocalTransactionRecord(
-      cart.map((c) => `${c.name} (${c.qty})`).join(", "),
-      total,
+    const tempTrx = createLocalTransactionRecord(
+      currentCart.map((c) => `${c.name} (${c.qty})`).join(", "),
+      currentTotal,
     );
-    setTransactions((prev) => [newTransaction, ...prev]);
+    setTransactions((prev) => [tempTrx, ...prev]);
 
     setSavedOrderSummary({
-      totalItems: cart.reduce((sum, item) => sum + item.qty, 0),
-      subtotal,
-      totalDiscount,
-      total,
+      totalItems: currentCart.reduce((sum, item) => sum + item.qty, 0),
+      subtotal: currentSubtotal,
+      totalDiscount: currentDiscount,
+      total: currentTotal,
     });
     setCart([]);
+
+    // 2. Sinkron ke back-end Express di latar belakang tanpa menahan layar kasir
+    const payload = {
+      cashier_name: "Kasir Utama",
+      total_amount: currentTotal,
+      items: currentCart.map((item) => ({
+        type: "product",
+        id: item.id,
+        quantity: item.qty,
+      })),
+    };
+
+    api
+      .createTransaction(payload)
+      .then((res) => {
+        const savedTrx = res.data?.transaction || res.data;
+        if (savedTrx?.invoice_number) {
+          setTransactions((prev) =>
+            prev.map((t) =>
+              t.invoice_number === tempTrx.invoice_number
+                ? { ...savedTrx, items: res.data?.items || [] }
+                : t,
+            ),
+          );
+        }
+      })
+      .catch((err) => {
+        console.error("Gagal sinkron transaksi ke server:", err.message);
+      });
   };
 
   return (
@@ -159,6 +218,10 @@ export default function Cashier({
             ) : (
               filteredProducts.map((product) => {
                 const qty = getItemQty(product.id);
+                const activeDisc = activeDiscounts.find(
+                  (d) => d.sku_barcode === product.sku_barcode,
+                );
+
                 return (
                   <div
                     key={product.id}
@@ -170,9 +233,32 @@ export default function Cashier({
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
+                          gap: "6px",
                         }}
                       >
-                        <code>{product.sku_barcode}</code>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <code>{product.sku_barcode}</code>
+                          {activeDisc && (
+                            <span
+                              style={{
+                                backgroundColor: "rgba(22, 163, 74, 0.12)",
+                                color: "#15803d",
+                                fontWeight: 700,
+                                fontSize: "11px",
+                                padding: "1px 7px",
+                                borderRadius: "999px",
+                              }}
+                            >
+                              -{activeDisc.discount_pct}%
+                            </span>
+                          )}
+                        </div>
                         <span>Stok: {product.current_stock}</span>
                       </div>
                       <strong style={{ marginTop: "4px" }}>
@@ -302,6 +388,17 @@ export default function Cashier({
               </div>
             ))}
 
+            {matchedDiscounts.map((d) => (
+              <div
+                key={d.id}
+                className="summary-row"
+                style={{ color: "#15803d", fontWeight: 700 }}
+              >
+                <span>Diskon ({d.name})</span>
+                <span>− {formatRupiah(d.discount)}</span>
+              </div>
+            ))}
+
             <hr className="summary-divider" />
             <div className="summary-row total-row">
               <span>Total</span>
@@ -391,7 +488,7 @@ export default function Cashier({
                     fontWeight: 700,
                   }}
                 >
-                  <span>Diskon Bundel</span>
+                  <span>Total Diskon</span>
                   <span>− {formatRupiah(savedOrderSummary.totalDiscount)}</span>
                 </div>
               )}
