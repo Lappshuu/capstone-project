@@ -1,0 +1,384 @@
+{
+  "model_version": "20261215T085532Z",
+  "trained_at": "2026-12-15T08:55:32.881956+00:00",
+  "safety_k": 1.5,
+  "train_rows": 6118,
+  "test_rows": 532,
+  "train_date_max": "2026-11-15",
+  "test_date_min": "2026-11-16",
+  "test_date_max": "2026-11-29",
+  "batas_test": "2026-11-16",
+  "test_end": "2026-11-29",
+  "demand_adjust_method": "recent_non_stockout",
+  "demand_adjust_window": 7,
+  "use_demand_adjusted": true,
+  "skus": [
+    "SKU001",
+    "SKU002",
+    "SKU004",
+    "SKU005",
+    "SKU006",
+    "SKU007",
+    "SKU008",
+    "SKU009",
+    "SKU010",
+    "SKU011",
+    "SKU012",
+    "SKU013",
+    "SKU014",
+    "SKU015",
+    "SKU016",
+    "SKU017",
+    "SKU018",
+    "SKU019",
+    "SKU020",
+    "SKU021",
+    "SKU026",
+    "SKU027",
+    "SKU031",
+    "SKU032",
+    "SKU033",
+    "SKU034",
+    "SKU035",
+    "SKU036",
+    "SKU037",
+    "SKU038",
+    "SKU039",
+    "SKU040",
+    "SKU041",
+    "SKU042",
+    "SKU043",
+    "SKU044",
+    "SKU045",
+    "SKU046"
+  ],
+  "metrics": [
+    {
+      "label": "pred_flat_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.3396885069817401,
+      "rmse": 1.9036259143833703,
+      "bias": 0.26503759398496235,
+      "n": 532
+    },
+    {
+      "label": "pred_flat_h1_7",
+      "target_col": "terjual",
+      "mae": 1.295918367346939,
+      "rmse": 1.8354721761878097,
+      "bias": 0.169172932330827,
+      "n": 266
+    },
+    {
+      "label": "pred_flat_h8_14",
+      "target_col": "terjual",
+      "mae": 1.3834586466165413,
+      "rmse": 1.969422538274667,
+      "bias": 0.3609022556390976,
+      "n": 266
+    },
+    {
+      "label": "pred_flat_adj_all_1_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.3396885069817401,
+      "rmse": 1.9036259143833703,
+      "bias": 0.26503759398496235,
+      "n": 532
+    },
+    {
+      "label": "pred_flat_adj_h1_7",
+      "target_col": "demand_adjusted",
+      "mae": 1.295918367346939,
+      "rmse": 1.8354721761878097,
+      "bias": 0.169172932330827,
+      "n": 266
+    },
+    {
+      "label": "pred_flat_adj_h8_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.3834586466165413,
+      "rmse": 1.969422538274667,
+      "bias": 0.3609022556390976,
+      "n": 266
+    },
+    {
+      "label": "pred_flat_non_stockout_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.2802303262955854,
+      "rmse": 1.7996848623642703,
+      "bias": 0.35837674801206465,
+      "n": 521
+    },
+    {
+      "label": "pred_flat_non_stockout_h1_7",
+      "target_col": "terjual",
+      "mae": 1.1895497498610337,
+      "rmse": 1.6255523345255378,
+      "bias": 0.3268482490272373,
+      "n": 257
+    },
+    {
+      "label": "pred_flat_non_stockout_h8_14",
+      "target_col": "terjual",
+      "mae": 1.3685064935064934,
+      "rmse": 1.9543530848365824,
+      "bias": 0.389069264069264,
+      "n": 264
+    },
+    {
+      "label": "pred_xgb_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.1967102646662702,
+      "rmse": 1.980907291726719,
+      "bias": -0.710325090041691,
+      "n": 532
+    },
+    {
+      "label": "pred_xgb_h1_7",
+      "target_col": "terjual",
+      "mae": 1.1748689902903355,
+      "rmse": 1.8795324986719668,
+      "bias": -0.6334699457352556,
+      "n": 266
+    },
+    {
+      "label": "pred_xgb_h8_14",
+      "target_col": "terjual",
+      "mae": 1.2185515390422046,
+      "rmse": 2.0773408442689623,
+      "bias": -0.7871802343481261,
+      "n": 266
+    },
+    {
+      "label": "pred_xgb_adj_all_1_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.1967102646662702,
+      "rmse": 1.980907291726719,
+      "bias": -0.710325090041691,
+      "n": 532
+    },
+    {
+      "label": "pred_xgb_adj_h1_7",
+      "target_col": "demand_adjusted",
+      "mae": 1.1748689902903355,
+      "rmse": 1.8795324986719668,
+      "bias": -0.6334699457352556,
+      "n": 266
+    },
+    {
+      "label": "pred_xgb_adj_h8_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.2185515390422046,
+      "rmse": 2.0773408442689623,
+      "bias": -0.7871802343481261,
+      "n": 266
+    },
+    {
+      "label": "pred_xgb_non_stockout_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.1149774341656802,
+      "rmse": 1.8413213703683344,
+      "bias": -0.6183230907870311,
+      "n": 521
+    },
+    {
+      "label": "pred_xgb_non_stockout_h1_7",
+      "target_col": "terjual",
+      "mae": 1.0373514277460885,
+      "rmse": 1.6108661258888182,
+      "bias": -0.4769928835762391,
+      "n": 257
+    },
+    {
+      "label": "pred_xgb_non_stockout_h8_14",
+      "target_col": "terjual",
+      "mae": 1.1905451752635405,
+      "rmse": 2.0408195212575095,
+      "bias": -0.755905906139961,
+      "n": 264
+    },
+    {
+      "label": "pred_prophet_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.2373854920829497,
+      "rmse": 1.7567395957272043,
+      "bias": 0.20253683371312997,
+      "n": 532
+    },
+    {
+      "label": "pred_prophet_h1_7",
+      "target_col": "terjual",
+      "mae": 1.1637623370208163,
+      "rmse": 1.645695781526155,
+      "bias": 0.10637119624722846,
+      "n": 266
+    },
+    {
+      "label": "pred_prophet_h8_14",
+      "target_col": "terjual",
+      "mae": 1.311008647145083,
+      "rmse": 1.8611699033292424,
+      "bias": 0.29870247117903154,
+      "n": 266
+    },
+    {
+      "label": "pred_prophet_adj_all_1_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.2373854920829497,
+      "rmse": 1.7567395957272043,
+      "bias": 0.20253683371312997,
+      "n": 532
+    },
+    {
+      "label": "pred_prophet_adj_h1_7",
+      "target_col": "demand_adjusted",
+      "mae": 1.1637623370208163,
+      "rmse": 1.645695781526155,
+      "bias": 0.10637119624722846,
+      "n": 266
+    },
+    {
+      "label": "pred_prophet_adj_h8_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.311008647145083,
+      "rmse": 1.8611699033292424,
+      "bias": 0.29870247117903154,
+      "n": 266
+    },
+    {
+      "label": "pred_prophet_non_stockout_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.1836700144354084,
+      "rmse": 1.6649482207661905,
+      "bias": 0.28665374242354424,
+      "n": 521
+    },
+    {
+      "label": "pred_prophet_non_stockout_h1_7",
+      "target_col": "terjual",
+      "mae": 1.0691575323302922,
+      "rmse": 1.4576362501633413,
+      "bias": 0.24545538537126405,
+      "n": 257
+    },
+    {
+      "label": "pred_prophet_non_stockout_h8_14",
+      "target_col": "terjual",
+      "mae": 1.2951461807271314,
+      "rmse": 1.8445154261603065,
+      "bias": 0.3267597187964081,
+      "n": 264
+    },
+    {
+      "label": "pred_ens_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.1391515644166224,
+      "rmse": 1.7443486145269311,
+      "bias": -0.2538941281642804,
+      "n": 532
+    },
+    {
+      "label": "pred_ens_h1_7",
+      "target_col": "terjual",
+      "mae": 1.114058507423327,
+      "rmse": 1.6644354517957483,
+      "bias": -0.2635493747440135,
+      "n": 266
+    },
+    {
+      "label": "pred_ens_h8_14",
+      "target_col": "terjual",
+      "mae": 1.164244621409918,
+      "rmse": 1.8207577556637051,
+      "bias": -0.24423888158454726,
+      "n": 266
+    },
+    {
+      "label": "pred_ens_adj_all_1_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.1391515644166224,
+      "rmse": 1.7443486145269311,
+      "bias": -0.2538941281642804,
+      "n": 532
+    },
+    {
+      "label": "pred_ens_adj_h1_7",
+      "target_col": "demand_adjusted",
+      "mae": 1.114058507423327,
+      "rmse": 1.6644354517957483,
+      "bias": -0.2635493747440135,
+      "n": 266
+    },
+    {
+      "label": "pred_ens_adj_h8_14",
+      "target_col": "demand_adjusted",
+      "mae": 1.164244621409918,
+      "rmse": 1.8207577556637051,
+      "bias": -0.24423888158454726,
+      "n": 266
+    },
+    {
+      "label": "pred_ens_non_stockout_all_1_14",
+      "target_col": "terjual",
+      "mae": 1.0697827664778008,
+      "rmse": 1.61979634607168,
+      "bias": -0.16583467418174339,
+      "n": 521
+    },
+    {
+      "label": "pred_ens_non_stockout_h1_7",
+      "target_col": "terjual",
+      "mae": 0.9960622482958627,
+      "rmse": 1.4221028697038582,
+      "bias": -0.11576874910248755,
+      "n": 257
+    },
+    {
+      "label": "pred_ens_non_stockout_h8_14",
+      "target_col": "terjual",
+      "mae": 1.1415485739503697,
+      "rmse": 1.7914124554914614,
+      "bias": -0.2145730936717765,
+      "n": 264
+    }
+  ],
+  "business_metrics": {
+    "service_level": 0.7368421052631579,
+    "avg_overstock_units": 3.5789473684210527,
+    "avg_understock_units": 0.7368421052631579,
+    "total_overstock_units": 136.0,
+    "total_understock_units": 28.0,
+    "mae_total_7d": 3.6802992597691255,
+    "bias_total_7d": -1.8448456232080948,
+    "skus_evaluated": 38
+  },
+  "rolling_backtest": [],
+  "restock_config": {
+    "risk_factor": 1.4,
+    "risk_q": 0.5,
+    "risk_buffer": 0.0,
+    "alert_window_days": 1,
+    "tuning_file": "models\\restock_tuning.json",
+    "tuning_sha256": "83baaebc38ccc5e06ed430c631d64662bba6da83ee3a014d053b4771069ba279"
+  },
+  "data_quality": {
+    "rows_raw_merged": 6954,
+    "rows_model": 6688,
+    "skus": 38,
+    "date_min": "2026-06-01",
+    "date_max": "2026-11-30",
+    "stockout_rows": 148,
+    "stockout_rate": 0.021282714984181765,
+    "missing_by_col": {
+      "lag1": 38,
+      "lag7": 266,
+      "mean7": 266
+    },
+    "perputaran_counts": {
+      "lambat": 3660,
+      "cepat": 3294
+    }
+  },
+  "processed_data_path": "C:\\Projects\\capstone-project-time-forecast\\ai-service\\time-forecast\\data\\processed\\data_model_v3.csv",
+  "saved_at": "2026-12-15T08:55:32.909414+00:00"
+}
