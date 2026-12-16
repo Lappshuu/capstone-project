@@ -1,3 +1,83 @@
+const Joi = require('joi');
+const db = require('../config/db');
+
+const approvalActionSchema = Joi.object({
+  status: Joi.string()
+    .valid('approved', 'rejected', 'active', 'inactive', 'pending', 'pending_approval')
+    .required()
+    .messages({
+      'any.only': 'Status tidak valid',
+      'any.required': 'Field status wajib diisi',
+    }),
+}).unknown(true);
+
+// GET /api/v1/approvals/pending
+const getPendingApprovals = async (req, res) => {
+  try {
+    const restocks = await db.query(
+      `SELECT r.*, p.name AS product_name, p.sku_barcode, p.current_stock
+       FROM restock_recommendations r
+       JOIN products p ON r.product_id = p.id
+       ORDER BY r.created_at DESC`
+    );
+
+    const bundlesRes = await db.query(`SELECT * FROM bundles ORDER BY id ASC`);
+    const bundleItemsRes = await db.query(
+      `SELECT bi.*, p.name AS product_name, p.sku_barcode, p.unit_price
+       FROM bundle_items bi
+       LEFT JOIN products p ON bi.product_id = p.id`
+    );
+
+    const itemsByBundle = {};
+    for (const row of bundleItemsRes.rows) {
+      if (!itemsByBundle[row.bundle_id]) {
+        itemsByBundle[row.bundle_id] = [];
+      }
+      itemsByBundle[row.bundle_id].push({
+        product_id: row.product_id,
+        sku: row.sku_barcode,
+        name: row.product_name || 'Produk',
+        qty: row.quantity,
+        quantity: row.quantity,
+        unit_price: Number(row.unit_price || 0),
+      });
+    }
+
+    const formattedBundles = bundlesRes.rows.map((b) => {
+      const comps = itemsByBundle[b.id] || [];
+      const normalPrice = comps.reduce(
+        (sum, item) => sum + item.unit_price * item.qty,
+        0
+      );
+      const bundlePrice = Number(b.bundle_price || 0);
+      const margin = Number(
+        b.total_margin ?? b.estimated_margin ?? Math.max(0, bundlePrice - normalPrice * 0.8)
+      );
+
+      return {
+        ...b,
+        bundle_name: b.bundle_name || b.name || 'Paket Bundel',
+        items: comps,
+        normal_price: Number(b.normal_price ?? normalPrice),
+        bundle_price: bundlePrice,
+        total_margin: margin,
+        estimated_margin: margin,
+        status: b.status || 'approved',
+      };
+    });
+
+    return res.status(200).json({
+      status: 'success',
+      data: {
+        bundles: formattedBundles,
+        restocks: restocks.rows,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'fail', message: err.message });
+  }
+};
+
 // PATCH /api/v1/approvals/:type/:id
 const processApproval = async (req, res) => {
   const { type, id } = req.params;
@@ -56,4 +136,10 @@ const processApproval = async (req, res) => {
   } catch (err) {
     return res.status(500).json({ status: 'fail', message: err.message });
   }
+};
+
+module.exports = {
+  getPendingApprovals,
+  processApproval,
+  approvalActionSchema,
 };
