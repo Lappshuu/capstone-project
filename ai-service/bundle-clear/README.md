@@ -1,224 +1,188 @@
-# Bundle-Clear
+# Bundle-Clear ML Service
 
-Modul ML untuk merekomendasikan **bundling produk UMKM** dengan strategi
-**Leader-Follower**: produk cepat laku (leader) dipasangkan dengan produk
-lambat/mati (follower) supaya dead-stock ikut terserap. Pipeline memakai
-**FP-Growth + association rules** (`mlxtend`) lalu **Linear Programming**
-(PuLP, fallback SciPy `linprog`) untuk menentukan **satu harga paket**.
+Modul *Machine Learning* dan optimasi untuk merekomendasikan **paket bundling 1-harga** pada ritel UMKM menggunakan strategi **Leader-Follower**: produk cepat laku (*leader*) dipasangkan dengan produk lambat/mati (*follower*) agar stok mengendap (*dead-stock*) ikut terserap tanpa mengorbankan margin keuntungan.
 
-Semua parameter utama ada di satu tempat: [`src/config.py`](src/config.py).
-Notebook, pipeline, dan API memakai konstanta yang sama.
+Pipeline mengombinasikan **FP-Growth Association Rule Mining** (`mlxtend`) untuk mencari pola belanja pelanggan dan **Linear Programming** (`PuLP`, dengan *fallback* `scipy.optimize.linprog`) untuk menentukan harga paket paling optimal. Seluruh konstanta utama terpusat di [`src/config.py`](src/config.py) sehingga *notebook*, *pipeline*, dan layanan API memakai parameter yang seragam.
 
 ---
 
-## 1. Instalasi
+## 1. Struktur Proyek
+
+```text
+bundle-clear/
+├── app.py                         # Layanan FastAPI (/bundle-clear/health, /ml/generate-bundles)
+├── Dockerfile                     # Konfigurasi kontainer layanan
+├── requirements.txt               # Daftar dependensi Python
+├── src/
+│   ├── __init__.py                # Dokumentasi paket
+│   ├── config.py                  # Konstanta tunggal (support, lift, diskon, margin, bobot)
+│   ├── preprocessing.py           # Pembersihan katalog produk & matriks keranjang transaksi
+│   ├── miner.py                   # Ekstraksi kandidat Leader-Follower (FP-Growth deterministik)
+│   ├── optimizer.py               # Optimasi harga paket tunggal (Linear Programming)
+│   └── pipeline.py                # Orkestrasi alur kerja end-to-end
+├── notebooks/
+│   └── bundle_clear_exp.ipynb     # Eksperimen, visualisasi, & benchmark model
+├── tests/
+│   └── test_determinism.py        # Pengujian konsistensi (determinisme) hasil pipeline
+└── data/raw/                      # Dataset (transaksi_V3, produk_V3, stok_harian_V3, kalender_V3)
+```
+
+---
+
+## 2. Instalasi & Cara Menjalankan
+
+### Instalasi Dependensi
+Pastikan menggunakan **Python 3.11+**, lalu instal seluruh paket yang dibutuhkan:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Versi yang dipakai eksperimen: `pandas==3.1.2`, `mlxtend==0.25.0`,
-`PuLP==4.3.1`, `scipy==1.18.1`, `fastapi==0.165.0`, `pydantic==2.14.4`.
+> **Versi utama yang digunakan:** `pandas==3.1.2`, `mlxtend==0.25.0`, `PuLP==4.3.1`, `scipy==1.18.1`, `fastapi==0.165.0`, `pydantic==2.14.4`.
 
----
+### Menjalankan Layanan API
+Jalankan server pengembangan FastAPI pada port `8001`:
 
-## 2. Struktur folder
-
+```bash
+uvicorn app:app --reload --port 8001
 ```
-bundle-clear/
-├── app.py                     # FastAPI: /bundle-clear/health, /ml/generate-bundles
-├── src/
-│   ├── __init__.py            # Dokumentasi paket
-│   ├── config.py              # Konstanta tunggal (support, diskon, margin, bobot)
-│   ├── preprocessing.py       # load_data, prepare_product_catalog, build_transaction_matrix
-│   ├── miner.py               # mine_leader_follower_bundles (FP-Growth, deterministik)
-│   ├── optimizer.py           # optimize_bundle_price (Linear Programming)
-│   └── pipeline.py            # run_bundle_clear_pipeline (orkestrasi)
-├── notebooks/bundle_clear_exp.ipynb
-├── tests/test_determinism.py
-└── data/raw/                  # transaksi_V3, produk_V3, stok_harian_V3, kalender_V3
+
+Dokumentasi interaktif Swagger UI dapat diakses melalui `http://localhost:8001/docs`.
+
+### Menjalankan Pipeline via CLI
+Untuk menjalankan *pipeline* secara langsung tanpa server HTTP:
+
+```bash
+python -m src.pipeline
 ```
 
 ---
 
-## 3. Konfigurasi (`src/config.py`)
+## 3. Dokumentasi API (`app.py`)
 
-| Konstanta | Nilai | Arti |
-|---|---|---|
-| `DEFAULT_MIN_SUPPORT` | `0.0003` | Support minimum FP-Growth (~2 transaksi dari 4.237) |
-| `DEFAULT_MIN_LIFT` | `1.0` | Lift minimum aturan asosiasi |
-| `DEFAULT_MAX_LEN` | `3` | Maksimal SKU per bundle |
-| `DEFAULT_FOLLOWER_LABELS` | `("lambat", "mati")` | Status yang boleh jadi follower |
-| `DEFAULT_MIN_DISCOUNT_PCT` | `0.05` | Diskon minimum |
-| `DEFAULT_MAX_DISCOUNT_PCT` | `0.30` | Diskon maksimum |
-| `DEFAULT_MIN_MARGIN_PCT` | `0.10` | Margin minimum atas harga beli |
-| `DEFAULT_TOP_K` | `10` | Jumlah rekomendasi teratas |
-| `DEFAULT_ROUND_TO` | `500` | Pembulatan harga ke kelipatan Rp500 |
-| `TURNOVER_WEIGHTS` | `{"cepat":0, "lambat":1, "mati":2}` | Bobot urgensi dead-stock |
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `GET` | `/bundle-clear/health` | Mengecek status kesehatan layanan (`{"status": "ok", "service": "bundle-clear"}`). |
+| `POST` | `/ml/generate-bundles` | Menghasilkan daftar rekomendasi paket *bundling* berdasarkan batas margin minimal. |
 
-Sintaks pakai:
+### Contoh Request (`POST /ml/generate-bundles`)
 
-```python
-from src.config import DEFAULT_MIN_SUPPORT, TURNOVER_WEIGHTS
+```json
+{
+  "min_margin_pct": 10.0
+}
+```
+
+> **Catatan:** Nilai `min_margin_pct` dibaca dalam satuan persen (misal `10.0` = `10%`). Nilai `< 1` otomatis dikonversi sebagai rasio untuk kompatibilitas.
+
+### Contoh Response
+
+```json
+{
+  "bundles": [
+    {
+      "bundle_code": "BND-20261216-01",
+      "bundle_name": "Paket Hemat #1: Mi Instan Goreng + Sabun Mandi Batang + Wafer Cokelat",
+      "bundle_price": 9000,
+      "total_margin": 1000,
+      "items": [
+        { "product_id": "SKU006", "quantity": 1 },
+        { "product_id": "SKU012", "quantity": 1 },
+        { "product_id": "SKU018", "quantity": 1 }
+      ]
+    }
+  ]
+}
 ```
 
 ---
 
-## 4. Dokumentasi fungsi
+## 4. Konfigurasi Parameter (`src/config.py`)
 
-### `src.preprocessing.load_data(...)`
-
-```python
-load_data(
-    transaksi_path: str | Path = BASE_DIR / "data/raw/transaksi_V3.csv",
-    produk_path: str | Path = BASE_DIR / "data/raw/produk_V3.csv",
-    stok_path: str | Path = BASE_DIR / "data/raw/stok_harian_V3.csv",
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]
-```
-
-- **Parameter**: path tiga CSV. Path default dihitung relatif terhadap root paket,
-  jadi aman dipanggil dari folder mana pun.
-- **Return**: `(df_trx, df_prod, df_stok)`.
-- **Contoh**: `trx, prod, stok = load_data()`
-
-Kolom wajib: transaksi → `transaksi_id`, `sku_id`; produk → `sku_id`,
-`nama_produk`, `harga_jual`, `harga_beli`, `perputaran`, `kategori`;
-stok → `tanggal`, `sku_id`, `stok_akhir`.
-
-### `src.preprocessing.prepare_product_catalog(df_prod, df_stok, min_stock=1)`
-
-- **Langkah**: ambil stok pada tanggal terakhir → left-join ke master produk →
-  normalize `perputaran` → tambah `bobot_prioritas` → buang stok `< min_stock`.
-- **Return**: `pd.DataFrame` dengan kolom tambahan `stok_akhir`, `bobot_prioritas`.
-- **Contoh**: `catalog = prepare_product_catalog(prod, stok, min_stock=1)`
-- Hasil dataset: 49 SKU aktif (`cepat 17`, `lambat 20`, `mati 12`).
-
-### `src.preprocessing.build_transaction_matrix(df_trx, valid_skus)`
-
-- **Parameter**: `valid_skus` = himpunan SKU yang lolos filter stok.
-- **Return**: matriks boolean `(4.237 transaksi × 49 SKU)` dari `TransactionEncoder`.
-- Duplikat SKU dalam satu transaksi dihapus (keranjang = himpunan).
-
-### `src.miner.mine_leader_follower_bundles(...)`
-
-```python
-mine_leader_follower_bundles(
-    basket_matrix: pd.DataFrame,
-    catalog: pd.DataFrame,
-    min_support: float = DEFAULT_MIN_SUPPORT,   # 0.0003
-    min_lift: float = DEFAULT_MIN_LIFT,         # 1.0
-    max_len: int = DEFAULT_MAX_LEN,             # 3
-    follower_labels: tuple[str, ...] = DEFAULT_FOLLOWER_LABELS,
-) -> pd.DataFrame
-```
-
-- **Return**: kandidat terurut dengan kolom `skus`, `support`, `confidence`,
-  `lift`, `skor_urgensi`, `skor_akhir = skor_urgensi × lift`.
-- **Seleksi rule (perbaikan utama)**: rule dikelompokkan berdasarkan
-  `antecedents ∪ consequents`. Untuk satu bundle diambil rule dengan **lift
-  maksimum**; tie-break: `confidence`, `support`, antecedent, consequent.
-  Sebelumnya rule pertama dipakai, dan urutan `frozenset` bergantung
-  `PYTHONHASHSEED` → lift bisa berubah (`28,3514` / `25,4303` / `6,2909`
-  untuk bundle yang sama). Sekarang hasil selalu sama.
-- **Contoh**:
-
-```python
-from src.miner import mine_leader_follower_bundles
-kandidat = mine_leader_follower_bundles(matrix, catalog, min_support=0.0003)
-```
-
-### `src.optimizer.optimize_bundle_price(...)`
-
-```python
-optimize_bundle_price(
-    skus: list[str],
-    catalog: pd.DataFrame,
-    min_discount_pct: float = 0.05,
-    max_discount_pct: float = 0.30,
-    min_margin_pct: float = 0.10,
-    round_to: int = 500,
-) -> dict | None
-```
-
-- **Model LP**: variabel tunggal `p` (harga bundle), minimumkan `p` dengan
-  `lower_bound = max(biaya×(1+margin), normal×(1−diskon_maks))` dan
-  `upper_bound = normal×(1−diskon_min)`.
-- **Solver**: PuLP `LpProblem.add_variable` (v3+), fallback `scipy.optimize.linprog`.
-- **Return**: `None` kalau SKU tidak lengkap / batas tidak memungkinkan;
-  selain itu dict berisi `skus`, `nama_produk`, `perputaran`, `stok_tersedia`,
-  `total_harga_normal`, `total_harga_beli`, `harga_bundle`, `hemat_rp`,
-  `diskon_persen`, `estimasi_profit`.
-- **Pembulatan**: `round(p / 500) * 500`, lalu dijaga tetap di `[lower, upper]`.
-  Karena itu harga seperti `Rp34.100` tetap boleh (batas bawah lebih tinggi
-  dari kelipatan Rp500 terdekat).
-- **Contoh**: `opt = optimize_bundle_price(["SKU006", "SKU012", "SKU018"], catalog)`
-
-### `src.pipeline.run_bundle_clear_pipeline(...)`
-
-```python
-run_bundle_clear_pipeline(
-    min_support: float = 0.0003,
-    min_lift: float = 1.0,
-    min_discount_pct: float = 0.05,
-    max_discount_pct: float = 0.30,
-    min_margin_pct: float = 0.10,
-    top_k: int = 10,
-) -> list[dict]
-```
-
-- **Alur**: `load_data → prepare_product_catalog → build_transaction_matrix →
-  mine_leader_follower_bundles → optimize_bundle_price` per kandidat, berhenti
-  setelah `top_k` hasil valid.
-- **Return**: list hasil optimizer + `support`, `confidence`, `lift`.
-- **CLI**: `python -m src.pipeline`
-
-```python
-from src.pipeline import run_bundle_clear_pipeline
-hasil = run_bundle_clear_pipeline(top_k=10)
-```
-
-### `app.py` (FastAPI)
-
-| Method | Endpoint | Fungsi | Keterangan |
-|---|---|---|---|
-| GET | `/bundle-clear/health` | `health_check()` | Cek layanan |
-| POST | `/ml/generate-bundles` | `generate_bundles(payload)` | Body: `{"min_margin_pct": 10}` (persen). Response: `bundles[]` berisi `bundle_name`, `bundle_price`, `total_margin`, `items[]` |
-
-Jalankan: `uvicorn app:app --reload --port 8000`
+| Konstanta | Nilai Default | Keterangan |
+| :--- | :---: | :--- |
+| `DEFAULT_MIN_SUPPORT` | `0.0003` | Ambang *support* minimum FP-Growth (~2 transaksi dari 4.237 transaksi). |
+| `DEFAULT_MIN_LIFT` | `1.0` | Nilai *lift* minimum aturan asosiasi. |
+| `DEFAULT_MAX_LEN` | `3` | Jumlah maksimal SKU dalam satu paket *bundle*. |
+| `DEFAULT_FOLLOWER_LABELS` | `("lambat", "mati")` | Kategori perputaran produk yang diprioritaskan menjadi *follower*. |
+| `DEFAULT_MIN_DISCOUNT_PCT` | `0.05` | Persentase diskon minimum (5%). |
+| `DEFAULT_MAX_DISCOUNT_PCT` | `0.30` | Persentase diskon maksimum (30%). |
+| `DEFAULT_MIN_MARGIN_PCT` | `0.10` | Margin keuntungan bersih minimum di atas harga beli/HPP (10%). |
+| `DEFAULT_TOP_K` | `10` | Jumlah paket rekomendasi teratas yang dikembalikan. |
+| `DEFAULT_ROUND_TO` | `500` | Kelipatan pembulatan harga jual paket (Rp500). |
+| `TURNOVER_WEIGHTS` | `{"cepat": 0, "lambat": 1, "mati": 2}` | Bobot prioritas urgensi likuidasi *dead-stock*. |
 
 ---
 
-## 5. Notebook eksperimen
+## 5. Arsitektur Modul (`src/`)
 
-`notebooks/bundle_clear_exp.ipynb` sekarang mengimpor konstanta dari
-`src.config` pada cell import, sehingga tidak ada angka dobel. Untuk menyegar
-output agar sesuai dengan kode terbaru:
+1. **`src/preprocessing.py`**
+   - `load_data(...)`: Memuat dataset `transaksi_V3.csv`, `produk_V3.csv`, dan `stok_harian_V3.csv` menggunakan *path* relatif terhadap *root* proyek.
+   - `prepare_product_catalog(df_prod, df_stok, min_stock=1)`: Mengambil posisi stok akhir terbaru, melakukan *left-join* ke master produk, menormalisasi label perputaran, menambahkan `bobot_prioritas`, serta menyaring produk dengan `stok_akhir < min_stock` (menghasilkan 49 SKU aktif: 17 `cepat`, 20 `lambat`, 12 `mati`).
+   - `build_transaction_matrix(df_trx, valid_skus)`: Membentuk matriks transaksi biner `(4.237 transaksi × 49 SKU)` menggunakan `TransactionEncoder` dengan menghapus duplikasi SKU dalam satu struk.
+
+2. **`src/miner.py`**
+   - `mine_leader_follower_bundles(...)`: Menjalankan FP-Growth dan menyaring aturan asosiasi berpola *Leader-Follower*.
+   - **Seleksi Rule Deterministik:** Aturan dikelompokkan berdasarkan himpunan item (`antecedents ∪ consequents`), lalu dipilih aturan dengan nilai **`lift` tertinggi** (dengan *tie-breaker*: `confidence`, `support`, `antecedent`, `consequent`). Hal ini mengatasi sifat non-deterministik iterasi `frozenset` Python sehingga skor `skor_akhir = skor_urgensi × lift` selalu konsisten di setiap lingkungan eksekusi.
+
+3. **`src/optimizer.py`**
+   - `optimize_bundle_price(...)`: Menyelesaikan model *Linear Programming* untuk mencari harga paket tunggal `p` seminimal mungkin yang tetap memenuhi batas kendala:
+     - `lower_bound = max(harga_beli × (1 + min_margin), harga_normal × (1 - max_discount))`
+     - `upper_bound = harga_normal × (1 - min_discount)`
+   - Harga dibulatkan ke kelipatan Rp500 (`round(p / 500) * 500`) dan dijaga agar tetap berada di dalam rentang `[lower_bound, upper_bound]`. Mengembalikan `None` jika kombinasi produk tidak layak secara finansial (*infeasible*).
+
+4. **`src/pipeline.py`**
+   - `run_bundle_clear_pipeline(...)`: Mengorkestrasi seluruh tahapan mulai dari pemuatan data hingga optimasi harga per kandidat, dan berhenti setelah memperoleh `top_k` paket valid.
+
+---
+
+## 6. Evaluasi & Perbandingan Model
+
+Evaluasi dilakukan menggunakan metrik kekuatan aturan asosiasi (**Lift**, **Confidence**), cakupan likuidasi inventori (**Paket Mengandung SKU Mati** dan **SKU Lambat**), serta **rata-rata waktu eksekusi (`ms`)** dari 30 kali pengujian untuk memastikan responsivitas API.
+
+### Perbandingan Algoritma (FP-Growth vs. Apriori)
+
+Pengujian dijalankan pada matriks keranjang yang sama (3.165 transaksi multi-item, 49 SKU aktif, `min_support = 0.0003`, `min_lift = 1.0`, `max_len = 3`):
+
+| Model | Rata-rata Waktu (ms) | Frequent Itemsets | Total Rules | Rata-rata Lift | Rata-rata Confidence |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **FP-Growth (Terpilih)** | **53.94 ms** | 814 | 1.530 | 2.9834 | 0.1127 |
+| **Apriori** | 75.64 ms | 814 | 1.530 | 2.9834 | 0.1127 |
+
+### Perbandingan Konfigurasi Parameter (`min_support`)
+
+Pengujian variasi ambang batas `min_support` (`min_lift = 1.0`, diskon `5%–30%`, margin minimal `10%`, `top_k = 10`):
+
+| Konfigurasi `min_support` | Bundle Lolos LP (Top-K) | Paket Mengandung SKU `mati` | Paket Mengandung SKU `lambat` | Rata-rata Lift | Rata-rata Diskon (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `0.0100` (Konservatif) | 1 | 0 | 1 | 4.2907 | 5.10% |
+| `0.0030` (Moderat) | 2 | 0 | 2 | 4.8459 | 5.14% |
+| `0.0003` (Final Produksi) | **10** | **1** | **9** | **13.0620** | **12.43%** |
+
+### Alasan Pemilihan Model & Konfigurasi Terbaik
+
+1. **Efisiensi Latensi & Skalabilitas:** FP-Growth menghasilkan aturan asosiasi yang identik secara matematis dengan Apriori, namun mengeksekusinya **~28,7% lebih cepat** (`53,94 ms` vs `75,64 ms`) berkat struktur *FP-Tree* tanpa *candidate generation* berulang.
+2. **Cakupan Penuh Inventori Bermasalah:** Konfigurasi `min_support = 0.0003` berhasil menjaring produk bertransaksi rendah yang terlewat oleh ambang konservatif, menghasilkan **10 paket layak jual** (1 paket berisi SKU `mati` dan 9 paket berisi SKU `lambat`) dengan rata-rata *Lift* `13,0620` dan diskon rata-rata `12,43%` tanpa melanggar batas margin profit 10%.
+
+---
+
+## 7. Eksperimen & Pengujian Determinisme
+
+### Memperbarui Output Notebook Eksperimen
+Notebook `notebooks/bundle_clear_exp.ipynb` mencakup profil data, eksplorasi kandidat, analisis sensitivitas margin (`5% / 10% / 15%`), visualisasi top-5 paket, serta *benchmark* model. Jalankan perintah berikut dari folder `bundle-clear` untuk mengeksekusi ulang seluruh *cell*:
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace \
   --ExecutePreprocessor.timeout=600 notebooks/bundle_clear_exp.ipynb
 ```
 
-Jalankan dari folder `bundle-clear` (cell notebook menghitung
-`PROJECT_ROOT = Path.cwd().parent`).
-
-Isi eksperimen:
-1. Profil data & katalog (49 SKU aktif, 4.237 transaksi unik).
-2. Mining kandidat Leader-Follower (`min_support=0.003`).
-3. Sensitivitas margin `5% / 10% / 15%` → `5 / 2 / 0` bundle layak.
-4. Pipeline final + visualisasi stok dan perbandingan harga (top 5).
-5. Benchmark FP-Growth vs Apriori dan perbandingan `min_support`
-   `0.01 / 0.003 / 0.0003`.
-
----
-
-## 6. Tes determinisme
+### Menjalankan Unit Test
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Tes memastikan:
-- hasil pipeline identik untuk `PYTHONHASHSEED=1` dan `=2`;
-- bundle `SKU006+SKU012+SKU018` selalu memakai lift maksimum `28,3514`;
-- default pipeline sama dengan konstanta eksperimen.
+Pengujian memverifikasi bahwa:
+- Output *pipeline* identik pada lingkungan dengan `PYTHONHASHSEED=1` maupun `PYTHONHASHSEED=2`.
+- Paket `SKU006 + SKU012 + SKU018` selalu memilih aturan dengan nilai *lift* maksimum (`28.3514`).
+- Parameter *default* pada *pipeline* sinkron dengan konstanta eksperimen di `src/config.py`.
