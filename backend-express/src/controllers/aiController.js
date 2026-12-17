@@ -2,7 +2,9 @@ const axios = require('axios');
 const Joi = require('joi');
 const db = require('../config/db');
 
-const AI_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+const AI_BUNDLE_URL = (process.env.AI_BUNDLE_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const AI_FORECAST_URL = (process.env.AI_FORECAST_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const AI_COPILOT_URL = (process.env.AI_COPILOT_URL || process.env.AI_FORECAST_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 const copilotSchema = Joi.object({
   user_role: Joi.string().optional(),
@@ -15,8 +17,8 @@ const copilotSchema = Joi.object({
 // POST /api/v1/ai/stock-forecast
 const getStockForecast = async (req, res) => {
   try {
-    const response = await axios.post(`${AI_URL}/predict/stock-up`, req.body, {
-      timeout: 15000,
+    const response = await axios.post(`${AI_FORECAST_URL}/predict/stock-up`, req.body, {
+      timeout: 30000,
     });
     return res.status(200).json({
       status: 'success',
@@ -33,8 +35,8 @@ const getStockForecast = async (req, res) => {
 // POST /api/v1/ai/bundle-suggest
 const getBundleSuggestion = async (req, res) => {
   try {
-    const response = await axios.post(`${AI_URL}/predict/bundle-clear`, req.body, {
-      timeout: 15000,
+    const response = await axios.post(`${AI_BUNDLE_URL}/predict/bundle-clear`, req.body, {
+      timeout: 30000,
     });
     return res.status(200).json({
       status: 'success',
@@ -51,9 +53,9 @@ const getBundleSuggestion = async (req, res) => {
 // POST /api/v1/ai/discount-suggest
 const getDiscountSuggestion = async (req, res) => {
   try {
-    // 1. Coba teruskan ke endpoint FastAPI jika tim AI sudah menyediakannya
-    const response = await axios.post(`${AI_URL}/predict/discount-suggest`, req.body, {
-      timeout: 10000,
+    // 1. Coba teruskan ke endpoint FastAPI bundle-clear jika tim AI sudah menyediakannya
+    const response = await axios.post(`${AI_BUNDLE_URL}/predict/discount-suggest`, req.body, {
+      timeout: 15000,
     });
     return res.status(200).json({
       status: 'success',
@@ -110,9 +112,9 @@ const askCopilot = async (req, res) => {
 
   try {
     const response = await axios.post(
-      `${AI_URL}/copilot/chat`,
+      `${AI_COPILOT_URL}/copilot/chat`,
       { prompt, role: userRole, user_role: userRole },
-      { timeout: 20000 }
+      { timeout: 30000 }
     );
 
     const responseTimeMs = Date.now() - startTime;
