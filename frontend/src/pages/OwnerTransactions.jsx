@@ -97,6 +97,7 @@ export default function OwnerTransactions({ transactions }) {
           flexDirection: "column",
           gap: "16px",
           height: "calc(100vh - 108px)",
+          width: "100%",
           overflow: "hidden",
         }}
       >
@@ -156,11 +157,12 @@ export default function OwnerTransactions({ transactions }) {
           </div>
         </div>
 
-        {/* TABEL RIWAYAT TRANSAKSI (TANPA KOLOM KASIR, LEBIH LUAS UNTUK DETAIL BARANG) */}
+        {/* TABEL RIWAYAT TRANSAKSI (FULL WIDTH, PROPORSIONAL & 1 BARIS RAPI) */}
         <div style={{ overflowY: "auto", flex: 1 }}>
           <table
             style={{
               width: "100%",
+              tableLayout: "fixed",
               borderCollapse: "collapse",
               fontSize: "13.5px",
             }}
@@ -173,19 +175,19 @@ export default function OwnerTransactions({ transactions }) {
                   borderBottom: "1px solid var(--border-subtle)",
                 }}
               >
-                <th style={{ padding: "12px 14px", width: "22%" }}>
+                <th style={{ padding: "12px 14px", width: "20%" }}>
                   No. Invoice
                 </th>
-                <th style={{ padding: "12px 14px", width: "20%" }}>
+                <th style={{ padding: "12px 14px", width: "18%" }}>
                   Waktu Transaksi
                 </th>
-                <th style={{ padding: "12px 14px", width: "43%" }}>
+                <th style={{ padding: "12px 14px", width: "48%" }}>
                   Detail Barang
                 </th>
                 <th
                   style={{
                     padding: "12px 14px",
-                    width: "15%",
+                    width: "14%",
                     textAlign: "right",
                   }}
                 >
@@ -237,7 +239,13 @@ export default function OwnerTransactions({ transactions }) {
                         (e.currentTarget.style.backgroundColor = "transparent")
                       }
                     >
-                      <td style={{ padding: "12px 14px", fontWeight: 600 }}>
+                      <td
+                        style={{
+                          padding: "12px 14px",
+                          fontWeight: 600,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
                         <span
                           style={{
                             color: "var(--autumn-flame)",
@@ -251,7 +259,10 @@ export default function OwnerTransactions({ transactions }) {
 
                       <td
                         className="subtitle-text"
-                        style={{ padding: "12px 14px" }}
+                        style={{
+                          padding: "12px 14px",
+                          whiteSpace: "nowrap",
+                        }}
                       >
                         {formatTxDate(trx.created_at)}
                       </td>
@@ -262,7 +273,7 @@ export default function OwnerTransactions({ transactions }) {
                             display: "flex",
                             alignItems: "center",
                             gap: "8px",
-                            maxWidth: "340px",
+                            width: "100%",
                           }}
                         >
                           <span
@@ -270,6 +281,7 @@ export default function OwnerTransactions({ transactions }) {
                               overflow: "hidden",
                               textOverflow: "ellipsis",
                               whiteSpace: "nowrap",
+                              minWidth: 0,
                             }}
                           >
                             {summaryLabel}
@@ -314,6 +326,7 @@ export default function OwnerTransactions({ transactions }) {
                           padding: "12px 14px",
                           textAlign: "right",
                           fontWeight: 700,
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {formatRupiah(trx.total_amount)}
