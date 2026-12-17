@@ -113,7 +113,7 @@ def generate_bundles(payload: GenerateBundlesRequest):
         formatted_bundles.append(
             BundleSchema(
                 bundle_code=f"BND-{today_str}-{idx:02d}",
-                bundle_name=f"Paket Hemat #{idx}: {nama_gabungan}",
+                bundle_name=f"Paket Hemat: {nama_gabungan}",
                 bundle_price=res["harga_bundle"],
                 total_margin=res["estimasi_profit"],
                 items=items,
