@@ -5,6 +5,7 @@ const db = require('../config/db');
 const AI_BUNDLE_URL = (process.env.AI_BUNDLE_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const AI_FORECAST_URL = (process.env.AI_FORECAST_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const AI_COPILOT_URL = (process.env.AI_COPILOT_URL || process.env.AI_FORECAST_URL || process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const AI_API_KEY = (process.env.AI_API_KEY || '').trim();
 
 const copilotSchema = Joi.object({
   user_role: Joi.string().optional(),
@@ -116,7 +117,12 @@ const askCopilot = async (req, res) => {
     const response = await axios.post(
       `${AI_COPILOT_URL}/genai/chat`,
       { prompt, message: prompt, role: userRole, user_role: userRole },
-      { timeout: 30000 }
+      {
+        headers: {
+          'X-API-Key': AI_API_KEY,
+        },
+        timeout: 30000,
+      }
     );
 
     const responseTimeMs = Date.now() - startTime;
