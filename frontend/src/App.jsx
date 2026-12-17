@@ -6,40 +6,24 @@ import Products from "./pages/Products";
 import OwnerDashboard from "./pages/OwnerDashboard";
 import OwnerTransactions from "./pages/OwnerTransactions";
 import OwnerAnalytics from "./pages/OwnerAnalytics";
-import {
-  INITIAL_PRODUCTS,
-  INITIAL_BUNDLES,
-  INITIAL_RESTOCK_RECOMMENDATIONS,
-  INITIAL_TRANSACTIONS,
-} from "./data/mockData";
 import { api } from "./services/api";
 
-const INITIAL_DISCOUNT_RECOMMENDATIONS = [
-  {
-    id: "DSC001",
-    sku_barcode: "SKU003",
-    product_name: "Cangkir Keramik",
-    current_stock: 40,
-    normal_price: 12000,
-    discount_pct: 15,
-    discounted_price: 10200,
-    reason:
-      "Perputaran stok sedang (pertengahan), cocok untuk promo dorong penjualan.",
-    status: "pending_approval",
-  },
-  {
-    id: "DSC002",
-    sku_barcode: "SKU011",
-    product_name: "Teh Celup 25 pcs",
-    current_stock: 22,
-    normal_price: 7500,
-    discount_pct: 10,
-    discounted_price: 6750,
-    reason:
-      "Stok aman di level menengah; diskon ringan meningkatkan frekuensi beli.",
-    status: "pending_approval",
-  },
-];
+function readCache(key, fallback = []) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Abaikan jika storage penuh
+  }
+}
 
 function ProtectedRoute({ user, allowedRoles, children }) {
   if (!user) {
@@ -58,135 +42,108 @@ function ProtectedRoute({ user, allowedRoles, children }) {
 }
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("autocuan_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(() =>
+    readCache("autocuan_user", null),
+  );
 
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
-  const [bundles, setBundles] = useState(() => {
-    try {
-      const saved = localStorage.getItem("autocuan_bundles");
-      return saved ? JSON.parse(saved) : INITIAL_BUNDLES;
-    } catch {
-      return INITIAL_BUNDLES;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("autocuan_bundles", JSON.stringify(bundles));
-    } catch {
-      // Abaikan jika storage penuh
-    }
-  }, [bundles]);
-  const [discounts, setDiscounts] = useState(() => {
-    try {
-      const saved = localStorage.getItem("autocuan_discounts");
-      return saved ? JSON.parse(saved) : INITIAL_DISCOUNT_RECOMMENDATIONS;
-    } catch {
-      return INITIAL_DISCOUNT_RECOMMENDATIONS;
-    }
-  });
-  const [restocks, setRestocks] = useState(INITIAL_RESTOCK_RECOMMENDATIONS);
-  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
+  // Gunakan cache data asli terakhir dari Neon (bukan data dummy)
+  const [products, setProducts] = useState(() =>
+    readCache("autocuan_products", []),
+  );
+  const [bundles, setBundles] = useState(() =>
+    readCache("autocuan_bundles", []),
+  );
+  const [discounts, setDiscounts] = useState(() =>
+    readCache("autocuan_discounts", []),
+  );
+  const [restocks, setRestocks] = useState(() =>
+    readCache("autocuan_restocks", []),
+  );
+  const [transactions, setTransactions] = useState(() =>
+    readCache("autocuan_transactions", []),
+  );
 
   const handleLoginSuccess = (session) => {
     setCurrentUser(session);
-    localStorage.setItem("autocuan_user", JSON.stringify(session));
+    saveCache("autocuan_user", session);
   };
 
   useEffect(() => {
     if (!currentUser?.token) return;
 
+    // Semua fetch berjalan paralel tanpa saling menahan
     api
       .getProducts()
       .then((res) => {
         const list = res.data?.products || res.data;
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           setProducts(list);
+          saveCache("autocuan_products", list);
         }
       })
-      .catch((err) =>
-        console.warn("Menggunakan data produk cadangan:", err.message),
-      );
+      .catch((err) => console.error("Gagal memuat produk:", err.message));
 
     api
       .getPendingApprovals()
       .then((res) => {
+        if (Array.isArray(res.data?.restocks)) {
+          setRestocks(res.data.restocks);
+          saveCache("autocuan_restocks", res.data.restocks);
+        }
         if (
           Array.isArray(res.data?.discounts) &&
           res.data.discounts.length > 0
         ) {
           setDiscounts(res.data.discounts);
-        }
-        if (Array.isArray(res.data?.restocks) && res.data.restocks.length > 0) {
-          setRestocks(res.data.restocks);
+          saveCache("autocuan_discounts", res.data.discounts);
         }
       })
-      .catch(() => {});
+      .catch((err) => console.error("Gagal memuat approvals:", err.message));
+
     api
       .suggestDiscounts()
       .then((res) => {
         const list = res.data?.discounts;
-        if (Array.isArray(list) && list.length > 0) {
-          setDiscounts((prev) => {
-            const approvedIds = new Set(
-              prev.filter((d) => d.status === "approved").map((d) => d.id),
-            );
-            return list.map((d) =>
-              approvedIds.has(d.id) ? { ...d, status: "approved" } : d,
-            );
-          });
+        if (Array.isArray(list)) {
+          // Murni mengikuti status dari database Neon
+          setDiscounts(list);
+          saveCache("autocuan_discounts", list);
         }
       })
-      .catch(() => {});
+      .catch((err) => console.error("Gagal memuat diskon AI:", err.message));
+
     api
       .getLatestBundles()
       .then((res) => {
         const latest =
           res.data?.bundles || (Array.isArray(res.data) ? res.data : null);
-        if (Array.isArray(latest) && latest.length > 0) {
-          let activeKeys = [];
-          try {
-            activeKeys = JSON.parse(
-              localStorage.getItem("autocuan_active_bundles") || "[]",
-            );
-          } catch {
-            activeKeys = [];
-          }
-
-          const merged = latest.map((b, idx) => {
-            const key = b.id ?? b.bundle_barcode ?? b.bundle_name ?? idx;
-            return activeKeys.includes(key) || b.status === "approved"
-              ? { ...b, status: "approved" }
-              : b;
-          });
-          setBundles(merged);
+        if (Array.isArray(latest)) {
+          setBundles(latest);
+          saveCache("autocuan_bundles", latest);
         }
       })
-      .catch(() => {});
+      .catch((err) => console.error("Gagal memuat bundel AI:", err.message));
 
     api
       .getTransactions()
       .then((res) => {
         const list = res.data?.transactions || res.data;
-        if (Array.isArray(list) && list.length > 0) {
+        if (Array.isArray(list)) {
           setTransactions(list);
+          saveCache("autocuan_transactions", list);
         }
       })
-      .catch(() => {});
+      .catch((err) => console.error("Gagal memuat transaksi:", err.message));
   }, [currentUser]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem("autocuan_discounts", JSON.stringify(discounts));
-    } catch {}
-  }, [discounts]);
+  // Sinkronkan cache lokal saat state berubah (mis. setelah Owner approve atau Kasir checkout)
+  useEffect(() => saveCache("autocuan_products", products), [products]);
+  useEffect(() => saveCache("autocuan_bundles", bundles), [bundles]);
+  useEffect(() => saveCache("autocuan_discounts", discounts), [discounts]);
+  useEffect(
+    () => saveCache("autocuan_transactions", transactions),
+    [transactions],
+  );
 
   return (
     <BrowserRouter>
