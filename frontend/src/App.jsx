@@ -69,7 +69,14 @@ export default function App() {
 
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [bundles, setBundles] = useState(INITIAL_BUNDLES);
-  const [discounts, setDiscounts] = useState(INITIAL_DISCOUNT_RECOMMENDATIONS);
+  const [discounts, setDiscounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem("autocuan_discounts");
+      return saved ? JSON.parse(saved) : INITIAL_DISCOUNT_RECOMMENDATIONS;
+    } catch {
+      return INITIAL_DISCOUNT_RECOMMENDATIONS;
+    }
+  });
   const [restocks, setRestocks] = useState(INITIAL_RESTOCK_RECOMMENDATIONS);
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
 
@@ -121,6 +128,14 @@ export default function App() {
       })
       .catch(() => {});
   }, [currentUser]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("autocuan_discounts", JSON.stringify(discounts));
+    } catch {
+      // Abaikan jika storage penuh
+    }
+  }, [discounts]);
 
   return (
     <BrowserRouter>
