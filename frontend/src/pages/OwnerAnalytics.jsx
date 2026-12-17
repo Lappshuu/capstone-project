@@ -37,12 +37,24 @@ export default function OwnerAnalytics({
         const latest =
           res.data?.bundles || (Array.isArray(res.data) ? res.data : null);
         if (Array.isArray(latest) && latest.length > 0) {
-          setBundles(latest);
+          let activeKeys = [];
+          try {
+            activeKeys = JSON.parse(
+              localStorage.getItem("autocuan_active_bundles") || "[]",
+            );
+          } catch {
+            activeKeys = [];
+          }
+
+          const merged = latest.map((b, idx) => {
+            const key = b.id ?? b.bundle_barcode ?? b.bundle_name ?? idx;
+            return activeKeys.includes(key) ? { ...b, status: "approved" } : b;
+          });
+          setBundles(merged);
         }
       })
       .catch(() => {});
   }, [setBundles]);
-
   const handleGenerateBundles = async (e) => {
     e.preventDefault();
     const targetMargin = Math.max(1, Number(minMarginPct) || 10);
@@ -121,10 +133,12 @@ export default function OwnerAnalytics({
 
   // Aman dari spam 404 undefined & hanya toggle 1 kartu yang diklik
   const handleToggleBundle = (bundle, idx) => {
-    const targetKey = bundle.id ?? bundle.bundle_barcode ?? idx;
-    setBundles((prev) =>
-      prev.map((b, i) => {
-        const currentKey = b.id ?? b.bundle_barcode ?? i;
+    const targetKey =
+      bundle.id ?? bundle.bundle_barcode ?? bundle.bundle_name ?? idx;
+
+    setBundles((prev) => {
+      const updated = prev.map((b, i) => {
+        const currentKey = b.id ?? b.bundle_barcode ?? b.bundle_name ?? i;
         if (currentKey !== targetKey) return b;
 
         const nextStatus =
@@ -134,8 +148,23 @@ export default function OwnerAnalytics({
           api.updateApproval("bundle", b.id, nextStatus).catch(() => {});
         }
         return { ...b, status: nextStatus };
-      }),
-    );
+      });
+
+      // Simpan daftar bundel yang aktif ke localStorage supaya awet saat F5
+      try {
+        const activeKeys = updated
+          .filter((b) => b.status === "approved")
+          .map((b, i) => b.id ?? b.bundle_barcode ?? b.bundle_name ?? i);
+        localStorage.setItem(
+          "autocuan_active_bundles",
+          JSON.stringify(activeKeys),
+        );
+      } catch {
+        // Abaikan jika storage penuh
+      }
+
+      return updated;
+    });
   };
 
   const handleToggleDiscount = (id) => {
