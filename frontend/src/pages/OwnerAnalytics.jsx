@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "../components/Layout";
 import { formatRupiah } from "../utils/format";
 import { api } from "../services/api";
@@ -27,6 +27,21 @@ export default function OwnerAnalytics({
 
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState("");
+
+  // Ambil hasil generate bundel terakhir dari BE saat halaman dibuka / di-refresh
+  useEffect(() => {
+    if (typeof api.getLatestBundles !== "function") return;
+    api
+      .getLatestBundles()
+      .then((res) => {
+        const latest =
+          res.data?.bundles || (Array.isArray(res.data) ? res.data : null);
+        if (Array.isArray(latest) && latest.length > 0) {
+          setBundles(latest);
+        }
+      })
+      .catch(() => {});
+  }, [setBundles]);
 
   const handleGenerateBundles = async (e) => {
     e.preventDefault();
@@ -104,13 +119,20 @@ export default function OwnerAnalytics({
     }
   };
 
-  const handleToggleBundle = (id) => {
+  // Aman dari spam 404 undefined & hanya toggle 1 kartu yang diklik
+  const handleToggleBundle = (bundle, idx) => {
+    const targetKey = bundle.id ?? bundle.bundle_barcode ?? idx;
     setBundles((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
+      prev.map((b, i) => {
+        const currentKey = b.id ?? b.bundle_barcode ?? i;
+        if (currentKey !== targetKey) return b;
+
         const nextStatus =
           b.status === "approved" ? "pending_approval" : "approved";
-        api.updateApproval("bundle", id, nextStatus).catch(() => {});
+
+        if (b.id) {
+          api.updateApproval("bundle", b.id, nextStatus).catch(() => {});
+        }
         return { ...b, status: nextStatus };
       }),
     );
@@ -122,7 +144,9 @@ export default function OwnerAnalytics({
         if (d.id !== id) return d;
         const nextStatus =
           d.status === "approved" ? "pending_approval" : "approved";
-        api.updateApproval("discount", id, nextStatus).catch(() => {});
+        if (d.id) {
+          api.updateApproval("discount", id, nextStatus).catch(() => {});
+        }
         return { ...d, status: nextStatus };
       }),
     );
@@ -274,9 +298,28 @@ export default function OwnerAnalytics({
                 bundle.margin ??
                 0;
 
+              const componentsText =
+                (bundle.items || [])
+                  .map((i) => {
+                    if (typeof i === "string") return `${i} (1x)`;
+                    const label =
+                      i?.name ||
+                      i?.product_name ||
+                      i?.item_name ||
+                      i?.sku_name ||
+                      i?.sku ||
+                      "";
+                    const qty = i?.quantity ?? i?.qty ?? 1;
+                    return label ? `${label} (${qty}x)` : null;
+                  })
+                  .filter(Boolean)
+                  .join(" + ") ||
+                (bundle.bundle_name || "").split(":")[1]?.trim() ||
+                "-";
+
               return (
                 <div
-                  key={bundle.id || idx}
+                  key={bundle.id ?? bundle.bundle_barcode ?? idx}
                   style={{
                     border: isActive
                       ? "1.5px solid #16a34a"
@@ -318,30 +361,14 @@ export default function OwnerAnalytics({
                     <button
                       type="button"
                       className={`pill-btn ${isActive ? "btn-save" : ""}`}
-                      onClick={() => handleToggleBundle(bundle.id)}
+                      onClick={() => handleToggleBundle(bundle, idx)}
                     >
                       {isActive ? "Aktif di Kasir" : "Aktifkan Bundel"}
                     </button>
                   </div>
+
                   <div style={{ fontSize: "13.5px" }}>
-                    <strong>Komponen:</strong>{" "}
-                    {(bundle.items || [])
-                      .map((i) => {
-                        if (typeof i === "string") return `${i} (1x)`;
-                        const label =
-                          i?.name ||
-                          i?.product_name ||
-                          i?.item_name ||
-                          i?.sku_name ||
-                          i?.sku ||
-                          "";
-                        const qty = i?.quantity ?? i?.qty ?? 1;
-                        return label ? `${label} (${qty}x)` : null;
-                      })
-                      .filter(Boolean)
-                      .join(" + ") ||
-                      (bundle.bundle_name || "").split(":")[1]?.trim() ||
-                      "-"}
+                    <strong>Komponen:</strong> {componentsText}
                   </div>
 
                   <div
