@@ -40,6 +40,13 @@ const getBundleSuggestion = async (req, res) => {
     const response = await axios.post(`${AI_BUNDLE_URL}/ml/generate-bundles`, req.body, {
       timeout: 30000,
     });
+
+    // Simpan hasil generate terbaru ke tabel bundle_suggestions di Neon
+    await db.query(
+      'INSERT INTO bundle_suggestions (bundle_data) VALUES ($1)',
+      [JSON.stringify(response.data)]
+    );
+
     return res.status(200).json({
       status: 'success',
       data: response.data,
@@ -53,10 +60,36 @@ const getBundleSuggestion = async (req, res) => {
   }
 };
 
+// GET /api/v1/ai/bundle-suggest/latest
+const getLatestBundleSuggestion = async (req, res) => {
+  try {
+    const result = await db.query(
+      'SELECT bundle_data, created_at FROM bundle_suggestions ORDER BY created_at DESC LIMIT 1'
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(200).json({
+        status: 'success',
+        data: null,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      data: result.rows[0].bundle_data,
+      created_at: result.rows[0].created_at,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      status: 'fail',
+      message: err.message,
+    });
+  }
+};
+
 // POST /api/v1/ai/discount-suggest
 const getDiscountSuggestion = async (req, res) => {
   try {
-    // 1. Coba teruskan ke endpoint FastAPI jika nanti sudah tersedia
     const response = await axios.post(`${AI_BUNDLE_URL}/predict/discount-suggest`, req.body, {
       timeout: 10000,
     });
@@ -65,7 +98,6 @@ const getDiscountSuggestion = async (req, res) => {
       data: response.data,
     });
   } catch (aiErr) {
-    // 2. Fallback dari database: ambil produk stok level pertengahan (15 - 50 pcs)
     try {
       const midStockRes = await db.query(
         `SELECT id, sku_barcode, name AS product_name, unit_price AS normal_price, current_stock
@@ -156,6 +188,7 @@ const askCopilot = async (req, res) => {
 module.exports = {
   getStockForecast,
   getBundleSuggestion,
+  getLatestBundleSuggestion,
   getDiscountSuggestion,
   askCopilot,
   copilotSchema,

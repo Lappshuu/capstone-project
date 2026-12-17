@@ -27,10 +27,11 @@ const {
 const {
   getStockForecast,
   getBundleSuggestion,
+  getLatestBundleSuggestion,
   getDiscountSuggestion,
   askCopilot,
   copilotSchema,
-} = require('../controllers/aiController')
+} = require('../controllers/aiController');
 
 // Auth
 router.post('/auth/login', validateBody(loginSchema), login);
@@ -77,6 +78,8 @@ router.patch(
 // AI Service Gateway
 router.post('/ai/stock-forecast', verifyToken, authorizeRoles('owner', 'warehouse', 'gudang'), getStockForecast);
 router.post('/ai/bundle-suggest', verifyToken, authorizeRoles('owner'), getBundleSuggestion);
+router.get('/ai/bundle-suggest/latest', verifyToken, authorizeRoles('owner'), getLatestBundleSuggestion);
 router.post('/ai/copilot', verifyToken, validateBody(copilotSchema), askCopilot);
 router.post('/ai/discount-suggest', verifyToken, authorizeRoles('owner'), getDiscountSuggestion);
+
 module.exports = router;
