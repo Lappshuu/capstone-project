@@ -41,15 +41,30 @@ const getBundleSuggestion = async (req, res) => {
       timeout: 30000,
     });
 
-    // Simpan hasil generate terbaru ke tabel bundle_suggestions di Neon
+    const rawData = response.data;
+    const rawBundles = Array.isArray(rawData?.bundles) ? rawData.bundles : [];
+
+    // Pastikan setiap bundel punya id unik (BND-AI-...) & status awal
+    const enrichedBundles = rawBundles.map((bundle, index) => ({
+      ...bundle,
+      id: bundle.id || `BND-AI-${Date.now()}-${index + 1}`,
+      status: bundle.status || 'pending_approval',
+    }));
+
+    const dataToSave = {
+      ...rawData,
+      bundles: enrichedBundles,
+    };
+
+    // Simpan ke tabel bundle_suggestions di Neon
     await db.query(
       'INSERT INTO bundle_suggestions (bundle_data) VALUES ($1)',
-      [JSON.stringify(response.data)]
+      [JSON.stringify(dataToSave)]
     );
 
     return res.status(200).json({
       status: 'success',
-      data: response.data,
+      data: dataToSave,
     });
   } catch (err) {
     return res.status(err.response?.status || 503).json({

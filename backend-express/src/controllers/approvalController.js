@@ -108,6 +108,50 @@ const processApproval = async (req, res) => {
       });
     }
 
+    // Simpan perubahan status untuk bundel hasil generate AI di tabel bundle_suggestions
+    if (normalizedType === 'bundle' && String(id).startsWith('BND-AI-')) {
+      const latestRes = await db.query(
+        'SELECT id, bundle_data FROM bundle_suggestions ORDER BY created_at DESC LIMIT 1'
+      );
+
+      if (latestRes.rows.length === 0) {
+        return res.status(404).json({
+          status: 'fail',
+          message: `Data bundle_suggestions tidak ditemukan.`,
+        });
+      }
+
+      const row = latestRes.rows[0];
+      const currentData = row.bundle_data || {};
+      const bundles = Array.isArray(currentData.bundles) ? currentData.bundles : [];
+      const found = bundles.some((b) => b.id === id);
+
+      if (!found) {
+        return res.status(404).json({
+          status: 'fail',
+          message: `Data bundle dengan ID ${id} tidak ditemukan.`,
+        });
+      }
+
+      const updatedBundles = bundles.map((b) =>
+        b.id === id ? { ...b, status: dbStatus } : b
+      );
+
+      await db.query(
+        'UPDATE bundle_suggestions SET bundle_data = $1 WHERE id = $2',
+        [JSON.stringify({ ...currentData, bundles: updatedBundles }), row.id]
+      );
+
+      return res.status(200).json({
+        status: 'success',
+        message: `Rekomendasi bundle ${id} berhasil di-${dbStatus}.`,
+        data: {
+          id,
+          status: dbStatus,
+        },
+      });
+    }
+
     const isNumericId = !isNaN(Number(id));
     const query =
       normalizedType === 'restock'
