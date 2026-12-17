@@ -83,4 +83,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ user_role, prompt }),
     }),
+  suggestDiscounts: () =>
+    request("/ai/discount-suggest", {
+      method: "POST",
+    }),
 };

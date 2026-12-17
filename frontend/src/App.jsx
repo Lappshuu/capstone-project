@@ -129,8 +129,22 @@ export default function App() {
         }
       })
       .catch(() => {});
-
-    api;
+    api
+      .suggestDiscounts()
+      .then((res) => {
+        const list = res.data?.discounts;
+        if (Array.isArray(list) && list.length > 0) {
+          setDiscounts((prev) => {
+            const approvedIds = new Set(
+              prev.filter((d) => d.status === "approved").map((d) => d.id),
+            );
+            return list.map((d) =>
+              approvedIds.has(d.id) ? { ...d, status: "approved" } : d,
+            );
+          });
+        }
+      })
+      .catch(() => {});
     api
       .getLatestBundles()
       .then((res) => {
@@ -171,9 +185,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem("autocuan_discounts", JSON.stringify(discounts));
-    } catch {
-      // Abaikan jika storage penuh
-    }
+    } catch {}
   }, [discounts]);
 
   return (
