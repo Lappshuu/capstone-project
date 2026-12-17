@@ -84,25 +84,75 @@ export default function Cashier({
   );
 
   const matchedBundles = (bundles || [])
-    .filter(
-      (b) =>
-        b.status === "approved" && Array.isArray(b.items) && b.items.length > 0,
-    )
-    .filter((b) =>
-      b.items.every((req) =>
-        cart.some(
-          (cartItem) =>
-            (cartItem.id === req.product_id ||
-              cartItem.sku_barcode === req.sku) &&
-            cartItem.qty >= req.quantity,
-        ),
-      ),
-    )
-    .map((b) => ({
-      ...b,
-      discount: Math.max(0, (b.normal_price || 0) - (b.bundle_price || 0)),
-    }))
-    .filter((b) => b.discount > 0);
+    .filter((b) => b.status === "approved")
+    .map((b) => {
+      // Ambil daftar komponen (bisa dari b.items berupa string/objek, atau dari judul bundle_name)
+      const rawItems =
+        Array.isArray(b.items) && b.items.length > 0
+          ? b.items
+          : (b.bundle_name || "").includes(":")
+            ? b.bundle_name
+                .split(":")[1]
+                .split("+")
+                .map((s) => s.trim())
+            : [];
+
+      if (rawItems.length === 0) return null;
+
+      let matchedCartTotal = 0;
+
+      const allPresent = rawItems.every((req) => {
+        const reqQty =
+          typeof req === "object" ? Number(req.quantity ?? req.qty ?? 1) : 1;
+        const reqName = (
+          typeof req === "string"
+            ? req
+            : req.name ||
+              req.product_name ||
+              req.item_name ||
+              req.sku_name ||
+              ""
+        )
+          .toLowerCase()
+          .trim();
+
+        const found = cart.find((cartItem) => {
+          if (typeof req === "object") {
+            if (req.product_id && cartItem.id === req.product_id) return true;
+            if (req.sku && cartItem.sku_barcode === req.sku) return true;
+          }
+          return (
+            reqName && (cartItem.name || "").toLowerCase().trim() === reqName
+          );
+        });
+
+        if (!found || found.qty < reqQty) return false;
+
+        matchedCartTotal += Number(found.unit_price || 0) * reqQty;
+        return true;
+      });
+
+      if (!allPresent) return null;
+
+      const bundlePrice = Number(b.bundle_price ?? b.price ?? 0);
+      const normalPrice =
+        Number(
+          b.normal_price ??
+            b.original_price ??
+            b.base_price ??
+            b.total_normal_price ??
+            0,
+        ) || matchedCartTotal;
+
+      const discount = Math.max(0, normalPrice - bundlePrice);
+      if (discount <= 0) return null;
+
+      return {
+        ...b,
+        discount,
+      };
+    })
+    .filter(Boolean);
 
   const matchedDiscounts = cart
     .map((cartItem) => {
