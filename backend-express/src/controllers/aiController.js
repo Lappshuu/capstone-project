@@ -135,14 +135,32 @@ const getDiscountSuggestion = async (req, res) => {
          ORDER BY current_stock DESC
          LIMIT 5`
       );
+      
+ let activeMap = {};
+      try {
+        await db.query(`
+          CREATE TABLE IF NOT EXISTS active_discounts (
+            discount_id VARCHAR(100) PRIMARY KEY,
+            status VARCHAR(30) NOT NULL DEFAULT 'approved',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          )
+        `);
+        const activeRes = await db.query(
+          'SELECT discount_id, status FROM active_discounts'
+        );
+        activeRes.rows.forEach((row) => {
+          activeMap[row.discount_id] = row.status;
+        });
+      } catch {}
 
       const discounts = midStockRes.rows.map((p) => {
         const discountPct = p.current_stock >= 35 ? 15 : 10;
         const normalPrice = Number(p.normal_price);
         const discountedPrice = Math.round(normalPrice * (1 - discountPct / 100));
+        const discId = `DSC-${p.id}`;
 
         return {
-          id: `DSC-${p.id}`,
+          id: discId,
           product_id: p.id,
           sku_barcode: p.sku_barcode,
           product_name: p.product_name,
@@ -151,7 +169,7 @@ const getDiscountSuggestion = async (req, res) => {
           discount_pct: discountPct,
           discounted_price: discountedPrice,
           reason: `Stok di level pertengahan (${p.current_stock} pcs); diskon ${discountPct}% membantu mempercepat perputaran barang.`,
-          status: 'pending_approval',
+          status: activeMap[discId] || 'pending_approval',
         };
       });
 
