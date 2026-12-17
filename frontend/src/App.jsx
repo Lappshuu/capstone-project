@@ -118,9 +118,6 @@ export default function App() {
     api
       .getPendingApprovals()
       .then((res) => {
-        if (Array.isArray(res.data?.bundles) && res.data.bundles.length > 0) {
-          setBundles(res.data.bundles);
-        }
         if (
           Array.isArray(res.data?.discounts) &&
           res.data.discounts.length > 0
@@ -129,6 +126,17 @@ export default function App() {
         }
         if (Array.isArray(res.data?.restocks) && res.data.restocks.length > 0) {
           setRestocks(res.data.restocks);
+        }
+      })
+      .catch(() => {});
+
+    api
+      .getLatestBundles()
+      .then((res) => {
+        const latest =
+          res.data?.bundles || (Array.isArray(res.data) ? res.data : null);
+        if (Array.isArray(latest) && latest.length > 0) {
+          setBundles(latest);
         }
       })
       .catch(() => {});

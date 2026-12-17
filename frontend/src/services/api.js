@@ -56,7 +56,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getLatestBundles: () => request("/ai/bundle-suggest/latest"),
+  getLatestBundles: () =>
+    request("/ai/bundle-suggest/latest", { cache: "no-store" }),
 
   // Approval Bundel & Restock (Owner)
   getPendingApprovals: () => request("/approvals/pending"),
