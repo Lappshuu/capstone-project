@@ -20,6 +20,114 @@
   --shadow-soft: 0 2px 12px rgba(73, 60, 51, 0.05);
 }
 
+/* ===== RESPONSIVE HP (MOBILE FRIENDLY) ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+  /* Ubah layout utama (sidebar + konten) jadi tumpuk ke bawah */
+  .app-layout,
+  .layout,
+  .main-layout,
+  .cashier-layout,
+  .analytics-layout,
+  .owner-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    width: 100% !important;
+    gap: 12px !important;
+  }
+
+  /* Sidebar jadi menu bar horizontal di atas */
+  aside,
+  .sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: auto !important;
+    position: static !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  aside nav,
+  .sidebar nav {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Konten utama & panel kanan (keranjang / AI copilot) jadi full width */
+  main,
+  .main-content,
+  .content,
+  .cart-panel,
+  .copilot-panel,
+  .summary-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 12px !important;
+  }
+
+  /* Grid produk & kartu statistik otomatis jadi 2 kolom (atau 1 kolom di layar sangat kecil) */
+  .products-grid,
+  .product-grid,
+  .stats-grid,
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Header / topbar biar nggak kepotong */
+  header,
+  .topbar,
+  .header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* Tabel transaksi bisa digeser kiri-kanan */
+  table {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* Modal / pop-up struk pas di layar HP */
+  .modal-content,
+  .modal {
+    width: 95% !important;
+    max-width: 95% !important;
+    margin: 12px auto !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .products-grid,
+  .product-grid,
+  .stats-grid,
+  .cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;

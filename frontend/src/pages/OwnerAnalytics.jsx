@@ -408,9 +408,6 @@ export default function OwnerAnalytics({
                       flexWrap: "wrap",
                     }}
                   >
-                    <span>
-                      Harga Normal: <del>{formatRupiah(normalPrice)}</del>
-                    </span>
                     <span style={{ color: "#15803d", fontWeight: 700 }}>
                       Harga Bundel: {formatRupiah(bundlePrice)}
                     </span>
