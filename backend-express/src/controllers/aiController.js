@@ -48,6 +48,60 @@ const getBundleSuggestion = async (req, res) => {
   }
 };
 
+// POST /api/v1/ai/discount-suggest
+const getDiscountSuggestion = async (req, res) => {
+  try {
+    // 1. Coba teruskan ke endpoint FastAPI jika tim AI sudah menyediakannya
+    const response = await axios.post(`${AI_URL}/predict/discount-suggest`, req.body, {
+      timeout: 10000,
+    });
+    return res.status(200).json({
+      status: 'success',
+      data: response.data,
+    });
+  } catch (aiErr) {
+    // 2. Fallback dari database: ambil produk stok level pertengahan (15 - 50 pcs)
+    try {
+      const midStockRes = await db.query(
+        `SELECT id, sku_barcode, name AS product_name, unit_price AS normal_price, current_stock
+         FROM products
+         WHERE current_stock BETWEEN 15 AND 50 AND unit_price > 0
+         ORDER BY current_stock DESC
+         LIMIT 5`
+      );
+
+      const discounts = midStockRes.rows.map((p) => {
+        const discountPct = p.current_stock >= 35 ? 15 : 10;
+        const normalPrice = Number(p.normal_price);
+        const discountedPrice = Math.round(normalPrice * (1 - discountPct / 100));
+
+        return {
+          id: `DSC-${p.id}`,
+          product_id: p.id,
+          sku_barcode: p.sku_barcode,
+          product_name: p.product_name,
+          current_stock: p.current_stock,
+          normal_price: normalPrice,
+          discount_pct: discountPct,
+          discounted_price: discountedPrice,
+          reason: `Stok di level pertengahan (${p.current_stock} pcs); diskon ${discountPct}% membantu mempercepat perputaran barang.`,
+          status: 'pending_approval',
+        };
+      });
+
+      return res.status(200).json({
+        status: 'success',
+        data: { discounts },
+      });
+    } catch (dbErr) {
+      return res.status(500).json({
+        status: 'fail',
+        message: dbErr.message,
+      });
+    }
+  }
+};
+
 // POST /api/v1/ai/copilot
 const askCopilot = async (req, res) => {
   const { prompt } = req.body;
@@ -91,6 +145,7 @@ const askCopilot = async (req, res) => {
 module.exports = {
   getStockForecast,
   getBundleSuggestion,
+  getDiscountSuggestion,
   askCopilot,
   copilotSchema,
 };
