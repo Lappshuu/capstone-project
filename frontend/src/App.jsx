@@ -68,7 +68,22 @@ export default function App() {
   });
 
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
-  const [bundles, setBundles] = useState(INITIAL_BUNDLES);
+  const [bundles, setBundles] = useState(() => {
+    try {
+      const saved = localStorage.getItem("autocuan_bundles");
+      return saved ? JSON.parse(saved) : INITIAL_BUNDLES;
+    } catch {
+      return INITIAL_BUNDLES;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("autocuan_bundles", JSON.stringify(bundles));
+    } catch {
+      // Abaikan jika storage penuh
+    }
+  }, [bundles]);
   const [discounts, setDiscounts] = useState(() => {
     try {
       const saved = localStorage.getItem("autocuan_discounts");
