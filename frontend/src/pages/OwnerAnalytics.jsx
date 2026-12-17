@@ -323,22 +323,25 @@ export default function OwnerAnalytics({
                       {isActive ? "Aktif di Kasir" : "Aktifkan Bundel"}
                     </button>
                   </div>
-
                   <div style={{ fontSize: "13.5px" }}>
                     <strong>Komponen:</strong>{" "}
                     {(bundle.items || [])
                       .map((i) => {
+                        if (typeof i === "string") return `${i} (1x)`;
                         const label =
-                          i.name ||
-                          i.product_name ||
-                          i.item_name ||
-                          i.sku_name ||
-                          i.sku ||
-                          "Produk";
-                        const qty = i.quantity ?? i.qty ?? 1;
-                        return `${label} (${qty}x)`;
+                          i?.name ||
+                          i?.product_name ||
+                          i?.item_name ||
+                          i?.sku_name ||
+                          i?.sku ||
+                          "";
+                        const qty = i?.quantity ?? i?.qty ?? 1;
+                        return label ? `${label} (${qty}x)` : null;
                       })
-                      .join(" + ") || "-"}
+                      .filter(Boolean)
+                      .join(" + ") ||
+                      (bundle.bundle_name || "").split(":")[1]?.trim() ||
+                      "-"}
                   </div>
 
                   <div
