@@ -44,8 +44,22 @@ const getBundleSuggestion = async (req, res) => {
     const rawData = response.data;
     const rawBundles = Array.isArray(rawData?.bundles) ? rawData.bundles : [];
 
+// Ambil daftar SKU yang benar-benar ada di tabel products
+    const dbProductsRes = await db.query('SELECT sku_barcode FROM products');
+    const validSkus = new Set(dbProductsRes.rows.map((p) => p.sku_barcode));
+
+    // Saring hanya bundel yang semua item product_id-nya ada di database
+    const validBundles = rawBundles.filter((bundle) => {
+      const items = Array.isArray(bundle.items) ? bundle.items : [];
+      if (items.length === 0) return false;
+      return items.every((it) => {
+        const sku = it.product_id || it.sku;
+        return sku && validSkus.has(sku);
+      });
+    });
+
     // Pastikan setiap bundel punya id unik (BND-AI-...) & status awal
-    const enrichedBundles = rawBundles.map((bundle, index) => ({
+    const enrichedBundles = validBundles.map((bundle, index) => ({
       ...bundle,
       id: bundle.id || `BND-AI-${Date.now()}-${index + 1}`,
       status: bundle.status || 'pending_approval',
