@@ -47,7 +47,13 @@ export default function OwnerAnalytics({
       } else {
         setBundles((prev) =>
           prev.map((b) => {
-            const normal = Number(b.normal_price || 0);
+            const normal = Number(
+              b.normal_price ??
+                b.original_price ??
+                b.base_price ??
+                b.total_normal_price ??
+                0,
+            );
             const adjustedPrice = Math.round(
               normal * (1 - Math.min(targetMargin, 40) / 200),
             );
@@ -69,7 +75,13 @@ export default function OwnerAnalytics({
     } catch {
       setBundles((prev) =>
         prev.map((b) => {
-          const normal = Number(b.normal_price || 0);
+          const normal = Number(
+            b.normal_price ??
+              b.original_price ??
+              b.base_price ??
+              b.total_normal_price ??
+              0,
+          );
           const adjustedPrice = Math.round(
             normal * (1 - Math.min(targetMargin, 40) / 200),
           );
@@ -247,11 +259,24 @@ export default function OwnerAnalytics({
           <div
             style={{ display: "flex", flexDirection: "column", gap: "12px" }}
           >
-            {(bundles || []).map((bundle) => {
+            {(bundles || []).map((bundle, idx) => {
               const isActive = bundle.status === "approved";
+              const normalPrice =
+                bundle.normal_price ??
+                bundle.original_price ??
+                bundle.base_price ??
+                bundle.total_normal_price ??
+                0;
+              const bundlePrice = bundle.bundle_price ?? bundle.price ?? 0;
+              const estMargin =
+                bundle.total_margin ??
+                bundle.estimated_margin ??
+                bundle.margin ??
+                0;
+
               return (
                 <div
-                  key={bundle.id}
+                  key={bundle.id || idx}
                   style={{
                     border: isActive
                       ? "1.5px solid #16a34a"
@@ -277,9 +302,16 @@ export default function OwnerAnalytics({
                     }}
                   >
                     <div>
-                      <code>{bundle.bundle_barcode}</code>{" "}
-                      <strong style={{ fontSize: "15px", marginLeft: "6px" }}>
-                        {bundle.bundle_name}
+                      {bundle.bundle_barcode && (
+                        <code>{bundle.bundle_barcode}</code>
+                      )}{" "}
+                      <strong
+                        style={{
+                          fontSize: "15px",
+                          marginLeft: bundle.bundle_barcode ? "6px" : 0,
+                        }}
+                      >
+                        {bundle.bundle_name || bundle.name || "Paket Bundel"}
                       </strong>
                     </div>
 
@@ -295,7 +327,17 @@ export default function OwnerAnalytics({
                   <div style={{ fontSize: "13.5px" }}>
                     <strong>Komponen:</strong>{" "}
                     {(bundle.items || [])
-                      .map((i) => `${i.name} (${i.quantity}x)`)
+                      .map((i) => {
+                        const label =
+                          i.name ||
+                          i.product_name ||
+                          i.item_name ||
+                          i.sku_name ||
+                          i.sku ||
+                          "Produk";
+                        const qty = i.quantity ?? i.qty ?? 1;
+                        return `${label} (${qty}x)`;
+                      })
                       .join(" + ") || "-"}
                   </div>
 
@@ -308,19 +350,14 @@ export default function OwnerAnalytics({
                     }}
                   >
                     <span>
-                      Harga Normal:{" "}
-                      <del>{formatRupiah(bundle.normal_price || 0)}</del>
+                      Harga Normal: <del>{formatRupiah(normalPrice)}</del>
                     </span>
                     <span style={{ color: "#15803d", fontWeight: 700 }}>
-                      Harga Bundel: {formatRupiah(bundle.bundle_price || 0)}
+                      Harga Bundel: {formatRupiah(bundlePrice)}
                     </span>
                     <span>
                       Estimasi Margin:{" "}
-                      <strong>
-                        {formatRupiah(
-                          bundle.total_margin ?? bundle.estimated_margin ?? 0,
-                        )}
-                      </strong>
+                      <strong>{formatRupiah(estMargin)}</strong>
                     </span>
                   </div>
                 </div>
