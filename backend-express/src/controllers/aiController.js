@@ -17,7 +17,7 @@ const copilotSchema = Joi.object({
 // POST /api/v1/ai/stock-forecast
 const getStockForecast = async (req, res) => {
   try {
-    const response = await axios.post(`${AI_FORECAST_URL}/predict/stock-up`, req.body, {
+    const response = await axios.post(`${AI_FORECAST_URL}/ml/predict-restock`, req.body, {
       timeout: 30000,
     });
     return res.status(200).json({
@@ -25,9 +25,10 @@ const getStockForecast = async (req, res) => {
       data: response.data,
     });
   } catch (err) {
-    return res.status(503).json({
+    return res.status(err.response?.status || 503).json({
       status: 'fail',
-      message: 'Layanan AI Smart Stock-Up sedang sibuk atau belum aktif. Silakan coba beberapa saat lagi.',
+      message: 'Layanan AI Smart Stock-Up gagal memproses permintaan.',
+      railway_error: err.response?.data || err.message,
     });
   }
 };
@@ -35,7 +36,7 @@ const getStockForecast = async (req, res) => {
 // POST /api/v1/ai/bundle-suggest
 const getBundleSuggestion = async (req, res) => {
   try {
-    const response = await axios.post(`${AI_BUNDLE_URL}/predict/bundle-clear`, req.body, {
+    const response = await axios.post(`${AI_BUNDLE_URL}/ml/generate-bundles`, req.body, {
       timeout: 30000,
     });
     return res.status(200).json({
@@ -43,9 +44,10 @@ const getBundleSuggestion = async (req, res) => {
       data: response.data,
     });
   } catch (err) {
-    return res.status(503).json({
+    return res.status(err.response?.status || 503).json({
       status: 'fail',
-      message: 'Layanan AI Bundle-Clear sedang sibuk atau belum aktif. Silakan coba beberapa saat lagi.',
+      message: 'Layanan AI Bundle-Clear gagal memproses permintaan.',
+      railway_error: err.response?.data || err.message,
     });
   }
 };
@@ -53,9 +55,9 @@ const getBundleSuggestion = async (req, res) => {
 // POST /api/v1/ai/discount-suggest
 const getDiscountSuggestion = async (req, res) => {
   try {
-    // 1. Coba teruskan ke endpoint FastAPI bundle-clear jika tim AI sudah menyediakannya
+    // 1. Coba teruskan ke endpoint FastAPI jika nanti sudah tersedia
     const response = await axios.post(`${AI_BUNDLE_URL}/predict/discount-suggest`, req.body, {
-      timeout: 15000,
+      timeout: 10000,
     });
     return res.status(200).json({
       status: 'success',
@@ -112,8 +114,8 @@ const askCopilot = async (req, res) => {
 
   try {
     const response = await axios.post(
-      `${AI_COPILOT_URL}/copilot/chat`,
-      { prompt, role: userRole, user_role: userRole },
+      `${AI_COPILOT_URL}/genai/chat`,
+      { prompt, message: prompt, role: userRole, user_role: userRole },
       { timeout: 30000 }
     );
 
@@ -137,9 +139,10 @@ const askCopilot = async (req, res) => {
       },
     });
   } catch (err) {
-    return res.status(503).json({
+    return res.status(err.response?.status || 503).json({
       status: 'fail',
-      message: 'Layanan AI Copilot sedang sibuk, silakan coba beberapa saat lagi.',
+      message: 'Layanan AI Copilot gagal memproses permintaan.',
+      railway_error: err.response?.data || err.message,
     });
   }
 };
