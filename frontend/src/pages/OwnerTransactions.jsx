@@ -262,10 +262,18 @@ export default function OwnerTransactions({ transactions }) {
                             display: "flex",
                             alignItems: "center",
                             gap: "8px",
-                            flexWrap: "wrap",
+                            maxWidth: "340px",
                           }}
                         >
-                          <span>{summaryLabel}</span>
+                          <span
+                            style={{
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {summaryLabel}
+                          </span>
                           {items.length > 0 && (
                             <button
                               type="button"
@@ -292,6 +300,7 @@ export default function OwnerTransactions({ transactions }) {
                                 letterSpacing: "1px",
                                 cursor: "pointer",
                                 lineHeight: 1.2,
+                                flexShrink: 0,
                               }}
                             >
                               •••
