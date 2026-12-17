@@ -196,14 +196,27 @@ const processApproval = async (req, res) => {
 
   try {
     // Jika tipe 'discount' belum memiliki tabel database khusus, langsung kembalikan sukses agar FE tidak 400
-    if (normalizedType === 'discount') {
+if (normalizedType === 'discount') {
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS active_discounts (
+          discount_id VARCHAR(100) PRIMARY KEY,
+          status VARCHAR(30) NOT NULL DEFAULT 'approved',
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await db.query(
+        `INSERT INTO active_discounts (discount_id, status, updated_at)
+         VALUES ($1, $2, CURRENT_TIMESTAMP)
+         ON CONFLICT (discount_id)
+         DO UPDATE SET status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP`,
+        [id, dbStatus]
+      );
+
       return res.status(200).json({
         status: 'success',
         message: `Rekomendasi diskon ${id} berhasil di-${dbStatus}.`,
-        data: {
-          id,
-          status: dbStatus,
-        },
+        data: { id, status: dbStatus },
       });
     }
 
