@@ -86,7 +86,6 @@ export default function Cashier({
   const matchedBundles = (bundles || [])
     .filter((b) => b.status === "approved")
     .map((b) => {
-      // Ambil daftar komponen (bisa dari b.items berupa string/objek, atau dari judul bundle_name)
       const rawItems =
         Array.isArray(b.items) && b.items.length > 0
           ? b.items
@@ -104,6 +103,8 @@ export default function Cashier({
       const allPresent = rawItems.every((req) => {
         const reqQty =
           typeof req === "object" ? Number(req.quantity ?? req.qty ?? 1) : 1;
+        const reqId = typeof req === "object" ? req.product_id : null;
+        const reqSku = typeof req === "object" ? req.sku : null;
         const reqName = (
           typeof req === "string"
             ? req
@@ -117,10 +118,12 @@ export default function Cashier({
           .trim();
 
         const found = cart.find((cartItem) => {
-          if (typeof req === "object") {
-            if (req.product_id && cartItem.id === req.product_id) return true;
-            if (req.sku && cartItem.sku_barcode === req.sku) return true;
+          if (reqId) {
+            if (cartItem.id === reqId || cartItem.sku_barcode === reqId) {
+              return true;
+            }
           }
+          if (reqSku && cartItem.sku_barcode === reqSku) return true;
           return (
             reqName && (cartItem.name || "").toLowerCase().trim() === reqName
           );
