@@ -78,7 +78,7 @@ router.patch(
 // AI Service Gateway
 router.post('/ai/stock-forecast', verifyToken, authorizeRoles('owner', 'warehouse', 'gudang'), getStockForecast);
 router.post('/ai/bundle-suggest', verifyToken, authorizeRoles('owner'), getBundleSuggestion);
-router.get('/ai/bundle-suggest/latest', verifyToken, authorizeRoles('owner'), getLatestBundleSuggestion);
+router.get('/ai/bundle-suggest/latest', verifyToken, authorizeRoles('owner', 'cashier'), getLatestBundleSuggestion);
 router.post('/ai/copilot', verifyToken, validateBody(copilotSchema), askCopilot);
 router.post('/ai/discount-suggest', verifyToken, authorizeRoles('owner'), getDiscountSuggestion);
 
