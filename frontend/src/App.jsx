@@ -130,13 +130,29 @@ export default function App() {
       })
       .catch(() => {});
 
+    api;
     api
       .getLatestBundles()
       .then((res) => {
         const latest =
           res.data?.bundles || (Array.isArray(res.data) ? res.data : null);
         if (Array.isArray(latest) && latest.length > 0) {
-          setBundles(latest);
+          let activeKeys = [];
+          try {
+            activeKeys = JSON.parse(
+              localStorage.getItem("autocuan_active_bundles") || "[]",
+            );
+          } catch {
+            activeKeys = [];
+          }
+
+          const merged = latest.map((b, idx) => {
+            const key = b.id ?? b.bundle_barcode ?? b.bundle_name ?? idx;
+            return activeKeys.includes(key) || b.status === "approved"
+              ? { ...b, status: "approved" }
+              : b;
+          });
+          setBundles(merged);
         }
       })
       .catch(() => {});
