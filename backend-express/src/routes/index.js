@@ -80,6 +80,11 @@ router.post('/ai/stock-forecast', verifyToken, authorizeRoles('owner', 'warehous
 router.post('/ai/bundle-suggest', verifyToken, authorizeRoles('owner'), getBundleSuggestion);
 router.get('/ai/bundle-suggest/latest', verifyToken, authorizeRoles('owner', 'cashier'), getLatestBundleSuggestion);
 router.post('/ai/copilot', verifyToken, validateBody(copilotSchema), askCopilot);
-router.post('/ai/discount-suggest', verifyToken, authorizeRoles('owner'), getDiscountSuggestion);
+router.post(
+  '/discount-suggest',
+  authenticate,
+  authorize('owner', 'cashier'), // <-- tambahkan 'cashier' di sini
+  getDiscountSuggestion
+);
 
 module.exports = router;
