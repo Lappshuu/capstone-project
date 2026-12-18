@@ -753,7 +753,62 @@ body {
 }
 
 /* ===== RESPONSIVE HP (DITARUH PALING BAWAH AGAR TIDAK TERTIMPA) ===== */
+/* ===== FIX PANEL KASIR (PORTRAIT) ===== */
 @media (max-width: 768px) {
+  .order-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .order-header {
+    width: 100% !important;
+  }
+
+  .order-list {
+    width: 100% !important;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .payment-summary {
+    width: 100% !important;
+    margin-top: 0 !important;
+  }
+
+  .payment-summary button,
+  .summary-footer button {
+    width: 100% !important;
+    white-space: nowrap;
+  }
+}
+
+/* ===== FIX HP LANDSCAPE (LAYAR PENDEK) ===== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+  }
+
+  .container {
+    min-height: auto !important;
+  }
+
+  .pos-grid,
+  .order-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .payment-summary {
+    margin-top: 8px !important;
+    padding: 12px !important;
+  }
+
   .app-shell {
     height: auto;
     min-height: 100vh;
@@ -884,5 +939,28 @@ body {
 
   .summary-footer button {
     width: 100%;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+  }
+
+  .container {
+    min-height: auto !important;
+  }
+
+  .pos-grid,
+  .order-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .payment-summary {
+    margin-top: 8px !important;
+    padding: 12px !important;
   }
 }
