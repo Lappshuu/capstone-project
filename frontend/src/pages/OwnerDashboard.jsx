@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { formatRupiah } from "../utils/format";
 import {
   ResponsiveContainer,
@@ -13,35 +13,16 @@ import Layout from "../components/Layout";
 
 const ITEMS_PER_PAGE = 5;
 
-const REVENUE_7_DAYS = [
-  { label: "25 Nov", revenue: 3200000 },
-  { label: "26 Nov", revenue: 3650000 },
-  { label: "27 Nov", revenue: 3100000 },
-  { label: "28 Nov", revenue: 4100000 },
-  { label: "29 Nov", revenue: 4600000 },
-  { label: "30 Nov", revenue: 4310000 },
-  { label: "1 Des", revenue: 4850000 },
-];
-
-const REVENUE_30_DAYS = [
-  { label: "Minggu 1", revenue: 21500000 },
-  { label: "Minggu 2", revenue: 24800000 },
-  { label: "Minggu 3", revenue: 23900000 },
-  { label: "Minggu 4", revenue: 28400000 },
-];
-
-const BASE_SOLD_QTY = {
-  SKU001: 142,
-  SKU002: 118,
-  SKU004: 96,
-  SKU005: 84,
-  SKU021: 71,
-  SKU030: 49,
-  SKU003: 32,
-  SKU023: 15,
-  SKU019: 11,
-  SKU014: 8,
-};
+function getNormalizedItems(trx) {
+  if (Array.isArray(trx.items) && trx.items.length > 0) {
+    return trx.items.map((item) => ({
+      name: item.name || item.product_name || item.bundle_name || "Item",
+      qty: Number(item.qty ?? item.quantity ?? 1),
+      subtotal: Number(item.subtotal ?? 0),
+    }));
+  }
+  return [];
+}
 
 export default function OwnerDashboard({
   products = [],
@@ -52,7 +33,7 @@ export default function OwnerDashboard({
   const [topPage, setTopPage] = useState(0);
   const [lowestPage, setLowestPage] = useState(0);
 
-  // Hitung KPI otomatis dari data live
+  // 1. Hitung KPI otomatis dari data live
   const totalRevenue = transactions.reduce(
     (sum, trx) => sum + Number(trx.total_amount || 0),
     0,
@@ -68,20 +49,88 @@ export default function OwnerDashboard({
     (p) => p.expDate && p.expDate !== "-",
   ).length;
 
-  const chartData = chartRange === "7d" ? REVENUE_7_DAYS : REVENUE_30_DAYS;
+  // 2. Hitung Grafik Tren Pendapatan langsung dari tanggal transaksi asli
+  const chartData = useMemo(() => {
+    const now = new Date();
 
-  const allProductsRanked = products.map((item) => {
-    const sold =
-      BASE_SOLD_QTY[item.sku_barcode] !== undefined
-        ? BASE_SOLD_QTY[item.sku_barcode]
-        : 0;
-    const revenue = sold * Number(item.unit_price || 0);
-    return {
-      ...item,
-      sold,
-      revenue,
-    };
-  });
+    if (chartRange === "7d") {
+      const days = [];
+      for (let i = 6; i >= 0; i -= 1) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+        });
+        days.push({ key, label, revenue: 0 });
+      }
+
+      const dayMap = Object.fromEntries(days.map((d) => [d.key, d]));
+      transactions.forEach((trx) => {
+        if (!trx.created_at) return;
+        const d = new Date(trx.created_at);
+        if (Number.isNaN(d.getTime())) return;
+        const key = d.toISOString().slice(0, 10);
+        if (dayMap[key]) {
+          dayMap[key].revenue += Number(trx.total_amount || 0);
+        }
+      });
+
+      return days;
+    }
+
+    // 30 Hari terakhir dibagi jadi 4 minggu
+    const weeks = [
+      { label: "Minggu 1", revenue: 0 },
+      { label: "Minggu 2", revenue: 0 },
+      { label: "Minggu 3", revenue: 0 },
+      { label: "Minggu 4", revenue: 0 },
+    ];
+
+    transactions.forEach((trx) => {
+      if (!trx.created_at) return;
+      const d = new Date(trx.created_at);
+      if (Number.isNaN(d.getTime())) return;
+      const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+      if (diffDays >= 0 && diffDays < 30) {
+        const bucket = Math.min(3, Math.floor((29 - diffDays) / 7.5));
+        weeks[bucket].revenue += Number(trx.total_amount || 0);
+      }
+    });
+
+    return weeks;
+  }, [transactions, chartRange]);
+
+  // 3. Hitung Produk Terlaris & Penjualan Terendah murni dari transactions
+  const allProductsRanked = useMemo(() => {
+    const salesMap = {};
+
+    transactions.forEach((trx) => {
+      const items = getNormalizedItems(trx);
+      items.forEach((item) => {
+        const key = item.name.trim().toLowerCase();
+        if (!salesMap[key]) {
+          salesMap[key] = { qty: 0, revenue: 0 };
+        }
+        salesMap[key].qty += item.qty;
+        salesMap[key].revenue += item.subtotal;
+      });
+    });
+
+    return products.map((item) => {
+      const key = (item.name || item.product_name || "").trim().toLowerCase();
+      const stat = salesMap[key] || { qty: 0, revenue: 0 };
+      const unitPrice = Number(item.unit_price || 0);
+      const revenue = stat.revenue > 0 ? stat.revenue : stat.qty * unitPrice;
+
+      return {
+        ...item,
+        sold: stat.qty,
+        revenue,
+      };
+    });
+  }, [products, transactions]);
 
   const topSellingAll = [...allProductsRanked].sort(
     (a, b) => b.sold - a.sold || b.revenue - a.revenue,
@@ -226,11 +275,17 @@ export default function OwnerDashboard({
                   tickLine={false}
                 />
                 <YAxis
-                  tickFormatter={(val) => `${val / 1000000}jt`}
+                  tickFormatter={(val) =>
+                    val >= 1000000
+                      ? `${(val / 1000000).toFixed(1)}jt`
+                      : val >= 1000
+                        ? `${Math.round(val / 1000)}rb`
+                        : `${val}`
+                  }
                   tick={{ fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
-                  width={45}
+                  width={50}
                 />
                 <Tooltip
                   formatter={(value) => [formatRupiah(value), "Pendapatan"]}
