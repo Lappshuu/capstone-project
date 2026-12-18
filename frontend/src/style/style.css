@@ -751,17 +751,109 @@ body {
   justify-content: flex-end;
   margin-top: 6px;
 }
-
-/* ===== RESPONSIVE HP (DITARUH PALING BAWAH AGAR TIDAK TERTIMPA) ===== */
-/* ===== FIX PANEL KASIR (PORTRAIT) ===== */
+/* ===== 1. RESPONSIVE HP & TABLET (PORTRAIT <= 768px) ===== */
 @media (max-width: 768px) {
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow: visible !important;
+  }
+
+  /* Header / Topbar */
+  .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .header-content {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+
+  /* Layout utama: Sidebar ringkas horizontal di atas, konten di bawah */
+  .container {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px !important;
+    gap: 12px !important;
+  }
+
+  .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: fit-content !important;
+    flex: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    border-radius: 14px;
+    gap: 8px !important;
+    overflow-x: auto !important;
+  }
+
+  .sidebar .menu {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sidebar .menu h3 {
+    display: none !important;
+  }
+
+  .sidebar .menu-button {
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sidebar .logout-section {
+    margin-top: 0 !important;
+    margin-left: auto !important;
+    padding-top: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .main-content {
+    flex: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Halaman Kasir */
+  .cashier-layout {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .search-panel,
+  .order-panel {
+    width: 100% !important;
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
   .order-panel {
     display: flex !important;
     flex-direction: column !important;
     gap: 12px !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
   }
 
   .order-header {
@@ -784,114 +876,10 @@ body {
     width: 100% !important;
     white-space: nowrap;
   }
-}
-
-/* ===== FIX HP LANDSCAPE (LAYAR PENDEK) ===== */
-@media (max-height: 520px) and (orientation: landscape) {
-  .app-shell {
-    height: auto !important;
-    min-height: 100vh !important;
-    overflow-y: auto !important;
-  }
-
-  .container {
-    min-height: auto !important;
-  }
-
-  .pos-grid,
-  .order-list {
-    max-height: 260px;
-    overflow-y: auto;
-  }
-
-  .payment-summary {
-    margin-top: 8px !important;
-    padding: 12px !important;
-  }
-
-  .app-shell {
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
-  }
-
-  /* Header / Topbar */
-  .bar {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 12px 14px;
-  }
-
-  .header-content {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .badge {
-    font-size: 11px;
-    padding: 4px 10px;
-  }
-
-  /* Layout utama: Sidebar di atas (horizontal), konten di bawah */
-  .container {
-    flex-direction: column;
-    padding: 12px;
-    gap: 12px;
-  }
-
-  .sidebar {
-    width: 100%;
-    padding: 10px;
-    border-radius: 14px;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-  }
-
-  .menu {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    padding-bottom: 0;
-    border-bottom: none;
-    flex-shrink: 0;
-  }
-
-  .menu h3 {
-    display: none;
-  }
-
-  .menu-button {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 12.5px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .logout-section {
-    margin-top: 0;
-    margin-left: auto;
-    padding-top: 0;
-    flex-shrink: 0;
-  }
-
-  /* Halaman Kasir */
-  .cashier-layout {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .search-panel,
-  .order-panel {
-    width: 100%;
-    flex: none;
-  }
 
   .pos-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
     max-height: none;
     overflow-y: visible;
     padding-right: 0;
@@ -924,9 +912,10 @@ body {
   }
 }
 
+/* ===== 2. HP KECIL (PORTRAIT <= 480px) ===== */
 @media (max-width: 480px) {
   .pos-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
   }
 
   .bar h1 {
@@ -942,6 +931,7 @@ body {
   }
 }
 
+/* ===== 3. HP LANDSCAPE (LAYAR PENDEK <= 520px) ===== */
 @media (max-height: 520px) and (orientation: landscape) {
   .app-shell {
     height: auto !important;
