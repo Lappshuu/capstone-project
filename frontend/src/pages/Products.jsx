@@ -151,7 +151,7 @@ export default function Products({ products, setProducts, currentUser }) {
               <input
                 type="text"
                 className="search-pill"
-                placeholder="Cari SKU, nama produk, atau kategori..."
+                placeholder="Nama produk, atau kategori..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

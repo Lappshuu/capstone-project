@@ -362,8 +362,7 @@ export default function ProductModal({
                   fontSize: "13.5px",
                 }}
               >
-                Harga Beli (Modal Gudang):{" "}
-                <strong>{formatRupiah(costPerPcs)} / pcs</strong>
+                Harga Beli : <strong>{formatRupiah(costPerPcs)} / pcs</strong>
               </div>
 
               <label

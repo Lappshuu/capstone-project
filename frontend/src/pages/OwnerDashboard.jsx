@@ -327,14 +327,6 @@ export default function OwnerDashboard({
             >
               <div>
                 <h3 style={{ margin: 0 }}>Produk Terlaris</h3>
-                <span className="subtitle-text" style={{ fontSize: "12px" }}>
-                  Urutan {safeTopPage * ITEMS_PER_PAGE + 1}–
-                  {Math.min(
-                    (safeTopPage + 1) * ITEMS_PER_PAGE,
-                    topSellingAll.length,
-                  )}{" "}
-                  dari {topSellingAll.length} produk
-                </span>
               </div>
 
               <div
@@ -420,14 +412,6 @@ export default function OwnerDashboard({
             >
               <div>
                 <h3 style={{ margin: 0 }}>Penjualan Terendah</h3>
-                <span className="subtitle-text" style={{ fontSize: "12px" }}>
-                  Urutan {safeLowestPage * ITEMS_PER_PAGE + 1}–
-                  {Math.min(
-                    (safeLowestPage + 1) * ITEMS_PER_PAGE,
-                    lowestSellingAll.length,
-                  )}{" "}
-                  dari {lowestSellingAll.length} produk
-                </span>
               </div>
 
               <div

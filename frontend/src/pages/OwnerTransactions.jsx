@@ -150,7 +150,7 @@ export default function OwnerTransactions({ transactions }) {
               fontSize: "13.5px",
             }}
           >
-            Total ({filteredTransactions.length} transaksi):{" "}
+            Total :{" "}
             <strong style={{ color: "var(--autumn-espresso)" }}>
               {formatRupiah(totalRevenue)}
             </strong>
@@ -374,9 +374,6 @@ export default function OwnerTransactions({ transactions }) {
               <strong style={{ fontSize: "17px", display: "block" }}>
                 Toko Arif Bulak
               </strong>
-              <span className="subtitle-text" style={{ fontSize: "12.5px" }}>
-                Struk Transaksi Penjualan • AutoCuan POS
-              </span>
             </div>
 
             <div

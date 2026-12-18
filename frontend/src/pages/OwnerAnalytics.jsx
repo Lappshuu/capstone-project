@@ -214,15 +214,13 @@ export default function OwnerAnalytics({
         <section className="card search-panel" style={{ overflowY: "auto" }}>
           {/* 1. REKOMENDASI BUNDEL AI DENGAN INPUT MARGIN */}
           <div>
-            <h3 style={{ margin: "0 0 4px" }}>
-              Rekomendasi Bundel AI (1-Harga)
-            </h3>
+            <h3 style={{ margin: "0 0 4px" }}>Rekomendasi Promo</h3>
             <p
               className="subtitle-text"
               style={{ margin: 0, fontSize: "13px" }}
             >
-              Masukkan target margin (%) agar AI mencocokkan kombinasi produk
-              bundel yang sesuai
+              Masukkan target margin (%) atau keuntungan minimal yang diinginkan
+              untuk bundel agar AI menyesuaikan harga jual bundel
             </p>
           </div>
 
@@ -423,16 +421,7 @@ export default function OwnerAnalytics({
 
           {/* 2. REKOMENDASI DISKON PRODUK (STOK MENENGAH / PERTENGAHAN) */}
           <div style={{ marginTop: "12px" }}>
-            <h3 style={{ margin: "0 0 4px" }}>
-              Rekomendasi Diskon Produk (AI)
-            </h3>
-            <p
-              className="subtitle-text"
-              style={{ margin: 0, fontSize: "13px" }}
-            >
-              Saran promo diskon untuk produk dengan stok level pertengahan agar
-              perputaran barang lebih optimal
-            </p>
+            <h3 style={{ margin: "0 0 4px" }}>Rekomendasi Diskon Produk</h3>
           </div>
 
           <div
@@ -535,14 +524,7 @@ export default function OwnerAnalytics({
 
           {/* 3. PENGINGAT STOK MENIPIS (AI) */}
           <div style={{ marginTop: "12px" }}>
-            <h3 style={{ margin: "0 0 4px" }}>Pengingat Stok Menipis (AI)</h3>
-            <p
-              className="subtitle-text"
-              style={{ margin: 0, fontSize: "13px" }}
-            >
-              Pengingat otomatis produk yang diprediksi segera habis berdasarkan
-              tren penjualan
-            </p>
+            <h3 style={{ margin: "0 0 4px" }}>Pengingat Stok Menipis</h3>
           </div>
 
           <div
