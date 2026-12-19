@@ -83,9 +83,6 @@ export default function Login({ onLoginSuccess }) {
             <h1 style={{ color: "var(--autumn-espresso)", fontSize: "26px" }}>
               AutoCuan
             </h1>
-            <p className="subtitle-text" style={{ fontSize: "13.5px" }}>
-              Masuk ke sistem kasir & manajemen Toko Arif Bulak
-            </p>
           </div>
 
           {errorMsg && (
@@ -122,7 +119,7 @@ export default function Login({ onLoginSuccess }) {
               <input
                 type="text"
                 className="search-pill full"
-                placeholder="Masukkan username (owner / kasir / gudang)"
+                placeholder="Masukkan username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
@@ -165,25 +162,6 @@ export default function Login({ onLoginSuccess }) {
               {isLoading ? "Memverifikasi..." : "Masuk"}
             </button>
           </form>
-
-          <div
-            style={{
-              backgroundColor: "var(--bg-page)",
-              border: "1px dashed var(--border-subtle)",
-              borderRadius: "12px",
-              padding: "10px 14px",
-              fontSize: "12px",
-              color: "var(--text-muted)",
-              lineHeight: "1.6",
-            }}
-          >
-            <strong>Akun Akses Cepat (Kata Sandi: 123):</strong>
-            <div>
-              • <code>owner</code> — Dashboard, Harga Produk, Transaksi & Analitik AI
-            </div>
-            <div>• <code>kasir</code> — Kasir POS & Cek Stok</div>
-            <div>• <code>gudang</code> — Tambah & Restock Inventaris</div>
-          </div>
         </div>
       </main>
     </div>

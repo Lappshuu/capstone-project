@@ -20,6 +20,105 @@
   --shadow-soft: 0 2px 12px rgba(73, 60, 51, 0.05);
 }
 
+/* ===== RESPONSIVE HP (MOBILE FRIENDLY) ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+  /* Ubah layout utama (sidebar + konten) jadi tumpuk ke bawah */
+  .app-layout,
+  .layout,
+  .main-layout,
+  .cashier-layout,
+  .analytics-layout,
+  .owner-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    width: 100% !important;
+    gap: 12px !important;
+  }
+
+  /* Sidebar jadi menu bar horizontal di atas */
+  aside,
+  .sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: auto !important;
+    position: static !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  aside nav,
+  .sidebar nav {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Konten utama & panel kanan (keranjang / AI copilot) jadi full width */
+  main,
+  .main-content,
+  .content,
+  .cart-panel,
+  .copilot-panel,
+  .summary-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 12px !important;
+  }
+
+  /* Grid produk & kartu statistik otomatis jadi 2 kolom (atau 1 kolom di layar sangat kecil) */
+  .products-grid,
+  .product-grid,
+  .stats-grid,
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Header / topbar biar nggak kepotong */
+  header,
+  .topbar,
+  .header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* Tabel transaksi bisa digeser kiri-kanan */
+  table {
+    display: block !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* Modal / pop-up struk pas di layar HP */
+  .modal-content,
+  .modal {
+    width: 95% !important;
+    max-width: 95% !important;
+    margin: 12px auto !important;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -651,4 +750,229 @@ body {
   display: flex;
   justify-content: flex-end;
   margin-top: 6px;
+}
+/* ===== 1. RESPONSIVE HP & TABLET (PORTRAIT <= 768px) ===== */
+@media (max-width: 768px) {
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow: visible !important;
+  }
+
+  /* Header / Topbar */
+  .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .header-content {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+
+  /* Layout utama: Sidebar ringkas horizontal di atas, konten di bawah */
+  .container {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px !important;
+    gap: 12px !important;
+  }
+
+  .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: fit-content !important;
+    flex: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    border-radius: 14px;
+    gap: 8px !important;
+    overflow-x: auto !important;
+  }
+
+  .sidebar .menu {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sidebar .menu h3 {
+    display: none !important;
+  }
+
+  .sidebar .menu-button {
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sidebar .logout-section {
+    margin-top: 0 !important;
+    margin-left: auto !important;
+    padding-top: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .main-content {
+    flex: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Halaman Kasir */
+  .cashier-layout {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .search-panel,
+  .order-panel {
+    width: 100% !important;
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .order-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .order-header {
+    width: 100% !important;
+  }
+
+  .order-list {
+    width: 100% !important;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .payment-summary {
+    width: 100% !important;
+    margin-top: 0 !important;
+  }
+
+  .payment-summary button,
+  .summary-footer button {
+    width: 100% !important;
+    white-space: nowrap;
+  }
+
+  .pos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .search-pill {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  /* Kartu & Tabel (Produk / Transaksi) */
+  .card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table {
+    min-width: 600px;
+  }
+
+  /* Paksa grid inline di OwnerDashboard turun jadi 1 kolom di HP */
+  .main-content > section {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ===== 2. HP KECIL (PORTRAIT <= 480px) ===== */
+@media (max-width: 480px) {
+  .pos-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .bar h1 {
+    font-size: 18px;
+  }
+
+  .summary-footer {
+    justify-content: stretch;
+  }
+
+  .summary-footer button {
+    width: 100%;
+  }
+}
+
+/* ===== 3. HP LANDSCAPE (LAYAR PENDEK <= 520px) ===== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+  }
+
+  .container {
+    min-height: auto !important;
+  }
+
+  .pos-grid,
+  .order-list {
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .payment-summary {
+    margin-top: 8px !important;
+    padding: 12px !important;
+  }
+}
+/* ===== ANIMASI LOADING SPINNER ===== */
+@keyframes autocuan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: autocuan-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.ai-spinner.dark {
+  border-color: rgba(209, 92, 29, 0.22);
+  border-top-color: var(--autumn-flame);
 }

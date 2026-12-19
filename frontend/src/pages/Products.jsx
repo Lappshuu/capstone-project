@@ -5,6 +5,42 @@ import ProductModal from "../components/ProductModal";
 import { formatRupiah } from "../utils/format";
 import { api } from "../services/api";
 
+function getProductStatus(item) {
+  const stock = Number(item.current_stock ?? item.stock ?? 0);
+  const price = Number(item.unit_price ?? 0);
+
+  if (stock <= 0) {
+    return {
+      code: "out",
+      label: "Stok Habis",
+      className: "status-out",
+      style: { background: "#fee2e2", color: "#b91c1c" },
+    };
+  }
+  if (price <= 0) {
+    return {
+      code: "unpriced",
+      label: "Belum Diberi Harga",
+      className: "status-unpriced",
+      style: { background: "#e5e7eb", color: "#374151" },
+    };
+  }
+  if (stock <= 10) {
+    return {
+      code: "low",
+      label: "Stok Menipis",
+      className: "status-low",
+      style: { background: "#fef3c7", color: "#b45309" },
+    };
+  }
+  return {
+    code: "available",
+    label: "Tersedia",
+    className: "status-available",
+    style: { background: "#dcfce7", color: "#15803d" },
+  };
+}
+
 export default function Products({ products, setProducts, currentUser }) {
   const [searchParams] = useSearchParams();
   const role = currentUser?.role || searchParams.get("role") || "warehouse";
@@ -18,35 +54,6 @@ export default function Products({ products, setProducts, currentUser }) {
     product: null,
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const getProductStatus = (item) => {
-    if (Number(item.unit_price) === 0) {
-      return {
-        code: "unpriced",
-        label: "Belum Diberi Harga",
-        className: "status-warning",
-      };
-    }
-    if (item.current_stock <= 0) {
-      return {
-        code: "out",
-        label: "Stok Habis",
-        className: "status-out",
-      };
-    }
-    if (item.current_stock <= (item.min_stock_threshold || 5)) {
-      return {
-        code: "low",
-        label: "Stok Menipis",
-        className: "status-low",
-      };
-    }
-    return {
-      code: "available",
-      label: "Tersedia",
-      className: "status-available",
-    };
-  };
 
   const filteredProducts = products.filter((item) => {
     const q = searchQuery.toLowerCase();
@@ -144,7 +151,7 @@ export default function Products({ products, setProducts, currentUser }) {
               <input
                 type="text"
                 className="search-pill"
-                placeholder="Cari SKU, nama produk, atau kategori..."
+                placeholder="Nama produk, atau kategori..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -235,7 +242,17 @@ export default function Products({ products, setProducts, currentUser }) {
                         </td>
                         <td>{item.expDate || "-"}</td>
                         <td>
-                          <span className={`status-badge ${status.className}`}>
+                          <span
+                            className={`status-badge ${status.className}`}
+                            style={{
+                              ...status.style,
+                              padding: "4px 10px",
+                              borderRadius: "999px",
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             {status.label}
                           </span>
                         </td>

@@ -56,6 +56,9 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  getLatestBundles: () =>
+    request("/ai/bundle-suggest/latest", { cache: "no-store" }),
+
   // Approval Bundel & Restock (Owner)
   getPendingApprovals: () => request("/approvals/pending"),
   updateApproval: (type, id, status) =>
@@ -79,5 +82,9 @@ export const api = {
     request("/ai/copilot", {
       method: "POST",
       body: JSON.stringify({ user_role, prompt }),
+    }),
+  suggestDiscounts: () =>
+    request("/ai/discount-suggest", {
+      method: "POST",
     }),
 };
