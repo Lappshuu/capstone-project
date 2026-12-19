@@ -99,7 +99,14 @@ export default function OwnerAnalytics({
           `Simulasi rekomendasi bundel disesuaikan untuk target margin minimal ${targetMargin}%.`,
         );
       }
-    } catch {
+    } catch (err) {
+      const detail =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Layanan AI sedang tidak tersedia";
+      setBundleNotice(
+        `Gagal memproses rekomendasi bundel AI (${detail}). Menampilkan data simulasi sementara — silakan coba generate ulang beberapa saat lagi.`,
+      );
       setBundles((prev) =>
         prev.map((b) => {
           const normal = Number(
@@ -122,9 +129,6 @@ export default function OwnerAnalytics({
               estimatedMargin > 0 ? estimatedMargin : b.total_margin,
           };
         }),
-      );
-      setBundleNotice(
-        `Rekomendasi bundel dihitung dengan target margin minimal ${targetMargin}%.`,
       );
     } finally {
       setIsGeneratingBundle(false);
@@ -196,12 +200,18 @@ export default function OwnerAnalytics({
         ...prev,
         { sender: "ai", text: res.data?.reply || "Respons diterima dari AI." },
       ]);
-    } catch {
+    } catch (err) {
+      const status = err?.response?.status;
+      const reason =
+        status === 503
+          ? "Layanan AutoCuan AI sedang sibuk atau tidak tersedia (503)."
+          : "Gagal terhubung ke layanan AutoCuan AI.";
       setMessages((prev) => [
         ...prev,
         {
           sender: "ai",
-          text: "Berdasarkan data stok Toko Arif Bulak saat ini, Shampo Sachet (SKU014) dan Sabun Cuci Piring 400ml (SKU019) diprediksi habis dalam 2 hari. Anda juga dapat mengaktifkan rekomendasi diskon stok menengah atau paket bundel di panel kiri.",
+          isError: true,
+          text: `⚠️ ${reason} Silakan coba kirim ulang pertanyaan beberapa saat lagi.`,
         },
       ]);
     }
@@ -299,7 +309,7 @@ export default function OwnerAnalytics({
               style={{
                 margin: "-4px 0 0",
                 fontSize: "12.5px",
-                color: "#15803d",
+                color: bundleNotice.startsWith(" ! ") ? "#dc2626" : "#15803d",
                 fontWeight: 600,
               }}
             >
@@ -639,13 +649,21 @@ export default function OwnerAnalytics({
                     backgroundColor:
                       msg.sender === "user"
                         ? "var(--autumn-flame)"
-                        : "var(--autumn-cream-light)",
+                        : msg.isError
+                          ? "#fef2f2"
+                          : "var(--autumn-cream-light)",
                     border:
                       msg.sender === "user"
                         ? "none"
-                        : "1px solid var(--border-subtle)",
+                        : msg.isError
+                          ? "1px solid #fecaca"
+                          : "1px solid var(--border-subtle)",
                     color:
-                      msg.sender === "user" ? "#ffffff" : "var(--text-main)",
+                      msg.sender === "user"
+                        ? "#ffffff"
+                        : msg.isError
+                          ? "#b91c1c"
+                          : "var(--text-main)",
                     padding: "11px 15px",
                     borderRadius:
                       msg.sender === "user"
