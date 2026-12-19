@@ -27,6 +27,7 @@ export default function OwnerAnalytics({
 
   const [messages, setMessages] = useState([]);
   const [inputMsg, setInputMsg] = useState("");
+  const [isSendingChat, setIsSendingChat] = useState(false);
 
   // Ambil hasil generate bundel terakhir dari BE saat halaman dibuka / di-refresh
   useEffect(() => {
@@ -188,11 +189,12 @@ export default function OwnerAnalytics({
   const handleSendMessage = async (e) => {
     e.preventDefault();
     const text = inputMsg.trim();
-    if (!text) return;
+    if (!text || isSendingChat) return;
 
     const userMsg = { sender: "user", text };
     setMessages((prev) => [...prev, userMsg]);
     setInputMsg("");
+    setIsSendingChat(true);
 
     try {
       const res = await api.askCopilot("owner", text);
@@ -211,9 +213,11 @@ export default function OwnerAnalytics({
         {
           sender: "ai",
           isError: true,
-          text: `⚠️ ${reason} Silakan coba kirim ulang pertanyaan beberapa saat lagi.`,
+          text: `Error! ${reason} Silakan coba kirim ulang pertanyaan beberapa saat lagi.`,
         },
       ]);
+    } finally {
+      setIsSendingChat(false);
     }
   };
 
@@ -299,8 +303,16 @@ export default function OwnerAnalytics({
               type="submit"
               className="pill-btn btn-save"
               disabled={isGeneratingBundle}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
             >
-              {isGeneratingBundle ? "Memproses AI..." : "Generate Bundel AI"}
+              {isGeneratingBundle && <span className="ai-spinner" />}
+              <span>
+                {isGeneratingBundle ? "Memproses AI..." : "Generate Bundel AI"}
+              </span>
             </button>
           </form>
 
@@ -627,7 +639,7 @@ export default function OwnerAnalytics({
               padding: "14px 4px",
             }}
           >
-            {messages.length === 0 ? (
+            {messages.length === 0 && !isSendingChat ? (
               <p
                 className="subtitle-text"
                 style={{
@@ -640,43 +652,65 @@ export default function OwnerAnalytics({
                 toko.
               </p>
             ) : (
-              messages.map((msg, index) => (
-                <div
-                  key={index}
-                  style={{
-                    alignSelf:
-                      msg.sender === "user" ? "flex-end" : "flex-start",
-                    backgroundColor:
-                      msg.sender === "user"
-                        ? "var(--autumn-flame)"
-                        : msg.isError
-                          ? "#fef2f2"
-                          : "var(--autumn-cream-light)",
-                    border:
-                      msg.sender === "user"
-                        ? "none"
-                        : msg.isError
-                          ? "1px solid #fecaca"
-                          : "1px solid var(--border-subtle)",
-                    color:
-                      msg.sender === "user"
-                        ? "#ffffff"
-                        : msg.isError
-                          ? "#b91c1c"
-                          : "var(--text-main)",
-                    padding: "11px 15px",
-                    borderRadius:
-                      msg.sender === "user"
-                        ? "16px 16px 4px 16px"
-                        : "16px 16px 16px 4px",
-                    maxWidth: "86%",
-                    fontSize: "13.5px",
-                    lineHeight: "1.5",
-                  }}
-                >
-                  {msg.text}
-                </div>
-              ))
+              <>
+                {messages.map((msg, index) => (
+                  <div
+                    key={index}
+                    style={{
+                      alignSelf:
+                        msg.sender === "user" ? "flex-end" : "flex-start",
+                      backgroundColor:
+                        msg.sender === "user"
+                          ? "var(--autumn-flame)"
+                          : msg.isError
+                            ? "#fef2f2"
+                            : "var(--autumn-cream-light)",
+                      border:
+                        msg.sender === "user"
+                          ? "none"
+                          : msg.isError
+                            ? "1px solid #fecaca"
+                            : "1px solid var(--border-subtle)",
+                      color:
+                        msg.sender === "user"
+                          ? "#ffffff"
+                          : msg.isError
+                            ? "#b91c1c"
+                            : "var(--text-main)",
+                      padding: "11px 15px",
+                      borderRadius:
+                        msg.sender === "user"
+                          ? "16px 16px 4px 16px"
+                          : "16px 16px 16px 4px",
+                      maxWidth: "86%",
+                      fontSize: "13.5px",
+                      lineHeight: "1.5",
+                    }}
+                  >
+                    {msg.text}
+                  </div>
+                ))}
+
+                {isSendingChat && (
+                  <div
+                    style={{
+                      alignSelf: "flex-start",
+                      backgroundColor: "var(--autumn-cream-light)",
+                      border: "1px solid var(--border-subtle)",
+                      color: "var(--text-muted)",
+                      padding: "11px 15px",
+                      borderRadius: "16px 16px 16px 4px",
+                      fontSize: "13px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "9px",
+                    }}
+                  >
+                    <span className="ai-spinner dark" />
+                    <span>AutoCuan AI sedang berpikir...</span>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -720,37 +754,43 @@ export default function OwnerAnalytics({
               <button
                 type="submit"
                 title="Kirim pesan"
-                disabled={!inputMsg.trim()}
+                disabled={!inputMsg.trim() || isSendingChat}
                 style={{
                   width: "36px",
                   height: "36px",
                   borderRadius: "999px",
                   border: "none",
-                  backgroundColor: inputMsg.trim()
-                    ? "var(--autumn-flame)"
-                    : "#d4cdc0",
+                  backgroundColor:
+                    inputMsg.trim() && !isSendingChat
+                      ? "var(--autumn-flame)"
+                      : "#d4cdc0",
                   color: "#ffffff",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  cursor: inputMsg.trim() ? "pointer" : "default",
+                  cursor:
+                    inputMsg.trim() && !isSendingChat ? "pointer" : "default",
                   flexShrink: 0,
                   transition: "background-color 0.15s ease",
                 }}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="22" y1="2" x2="11" y2="13" />
-                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                </svg>
+                {isSendingChat ? (
+                  <span className="ai-spinner" />
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                )}
               </button>
             </div>
           </form>
