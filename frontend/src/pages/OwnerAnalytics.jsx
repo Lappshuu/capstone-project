@@ -14,6 +14,45 @@ function formatShortDate(dateStr) {
   });
 }
 
+function renderFormattedChat(text) {
+  if (!text) return null;
+  // Pisahkan baris jika ada pola " - **" yang nyambung dalam satu paragraf
+  const normalized = String(text).replace(/\s+-\s+(?=\*\*)/g, "\n- ");
+  const lines = normalized.split("\n");
+
+  return lines.map((line, lineIdx) => {
+    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    return (
+      <div
+        key={lineIdx}
+        style={{ marginBottom: lineIdx === lines.length - 1 ? 0 : "4px" }}
+      >
+        {parts.map((part, i) => {
+          if (part.startsWith("**") && part.endsWith("**")) {
+            return <strong key={i}>{part.slice(2, -2)}</strong>;
+          }
+          if (part.startsWith("`") && part.endsWith("`")) {
+            return (
+              <code
+                key={i}
+                style={{
+                  backgroundColor: "rgba(73, 60, 51, 0.08)",
+                  padding: "1px 5px",
+                  borderRadius: "4px",
+                  fontSize: "12.5px",
+                }}
+              >
+                {part.slice(1, -1)}
+              </code>
+            );
+          }
+          return <span key={i}>{part}</span>;
+        })}
+      </div>
+    );
+  });
+}
+
 export default function OwnerAnalytics({
   bundles,
   setBundles,
@@ -687,7 +726,9 @@ export default function OwnerAnalytics({
                       lineHeight: "1.5",
                     }}
                   >
-                    {msg.text}
+                    {msg.sender === "user"
+                      ? msg.text
+                      : renderFormattedChat(msg.text)}
                   </div>
                 ))}
 
